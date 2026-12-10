@@ -66,6 +66,9 @@ such as "moved to 7:00". Show me the version you saved.
 
 **Post this week's guide from the printed one**
 
+Since Dec 10 the guide form does this without an agent: Group → Guide → Write this
+week's → Fill from the PDF. The prompt stays for a week whose PDF the form cannot read.
+
 ```text
 Through the "keep" MCP server, post the small group's guide for Thursday <date> from the
 attached PDF. Read the create_document description for the guide type first; it is the

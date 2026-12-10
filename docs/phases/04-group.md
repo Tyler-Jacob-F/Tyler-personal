@@ -508,6 +508,38 @@ A member asked, before Friendsgiving, to say the exact dish. Decided with Tyler 
 - **Not done:** nothing tells existing claimants (the site reaches no one); the evening's
   "brought" line still lists names only; `claim_slot` carries no note.
 
+## The guide from its PDF (Dec 10, 2026)
+
+Tyler: the week's guide should not need an agent. **Fill from the PDF** on the guide form
+(Group → Guide → Write this week's, for the admin and co-leads) reads Redeemer's weekly
+PDF and fills the seven fields; a person reads them against the page and clicks Save, the
+same save as typing. No new type, scope, handler, table or bucket.
+
+**How.** `lib/pdf-text.ts` reads the file in the browser with pdf.js (its own chunk,
+loaded when a file is picked) into lines that keep bold, size and paragraph breaks.
+`group/guide-import.ts` is rules, not a model: the masthead (type well over the body's)
+gives series, week and title; the footer gives the season for the credit line; the
+headings (OPENING PRAYER, SCRIPTURE READING, REFLECTION, CLOSING PRAYER) split the rest;
+"Leader" and "People" name the voices; bulleted or numbered lines are the questions;
+anything that matches the group's liturgy (the collect before the reading, the songbook
+line, the Lord's Prayer, the final collect) is dropped. The guide prints no date, so the
+Thursday is the one after the date in the file name ("Dec_6_Advent_Weekly_Guide.pdf"),
+or the coming one. What it cannot find it lists above the form and leaves blank.
+
+**Decided and flagged.**
+
+- In the browser, not a Lambda: the file goes nowhere, there is nothing to store or
+  secure, and the result lands in a form a person already has to read. `pdfjs-dist` is
+  the one new dependency.
+- The tests run on four real guides (Oct 25, Nov 1, Nov 8, Dec 6, 2026), kept as the
+  extracted lines in `group/fixtures/`, not as PDFs. Nov 1 and Dec 6 read field for
+  field as the agent had posted them. A week that reads wrong: add its lines there first.
+- Adobe Caslon's "Th" ligature has no Unicode in these PDFs ("Thy kingdom" arrives as a
+  private-use character and "y kingdom"); the reader restores it at the start of a word.
+- One column is assumed, and a PDF with no text layer (a scan) is refused with a line
+  saying so. The MCP route (`docs/runbooks/group-calendar.md`) still works and is no
+  longer needed for this.
+
 ## Handoff (Oct 31, 2026)
 
 What a fresh session should know that the files alone do not say.
