@@ -61,14 +61,17 @@ and the standing meeting (6:30, Tyler and Kelly's). Save it as it is, or change 
 first. Nothing shows under "Before the reading" or
 after the closing prayer until this is saved.
 
-**Group → Guide → Write this week's**: the seven fields from the printed guide. Series
+**Group → Guide → Write this week's**: **Fill from the PDF** takes Redeemer's weekly PDF
+(keep the file name it came with, "Dec_6_Advent_Weekly_Guide.pdf": the Thursday is worked
+out from it) and fills the form; read it against the page, fix what the note above the
+form says it could not find, and Save. A co-lead can do the same. By hand, it is the
+seven fields from the printed guide. Series
 and week ("Sanctuary", 4), the Thursday, the title; the opening prayer as a paragraph
 per voice starting "Leader:" or "People:"; the readings one per line as the guide prints
 them ("Ephesians 1:15–23"), which the page turns into text; the reflection sentence; the
 questions one per line; the closing prayer the same way as the opening, a collect being
 one Leader paragraph; the credit line. The meeting and the guide can both be kept through
-MCP from here on (`docs/runbooks/group-calendar.md`): Duet reads the week's PDF and posts
-it.
+MCP as well (`docs/runbooks/group-calendar.md`), though the guide no longer needs it.
 
 ## 5. Make the co-leads
 

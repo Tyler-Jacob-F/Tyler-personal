@@ -42,6 +42,8 @@ import {
   phonesLine,
   signupsOf,
 } from '@/group/format';
+import { GuideFromPdf } from '@/group/GuideFromPdf';
+import type { ImportedGuide } from '@/group/guide-import';
 import { formatLines, formatVoices, parseLines, parseVoices } from '@/group/guide-text';
 import { quietLink } from '@/group/styles';
 import { fromDateTimeInput, localDateTimeInput } from '@/lib/dates';
@@ -153,6 +155,28 @@ export function GuideEdit() {
   if (editor.existing.isError) return <QueryError queries={[editor.existing]} />;
   if (id && editor.existing.isPending) return <Loading />;
 
+  /** The PDF's reading replaces every field it found; a field it did not find is left alone. */
+  const fill = (guide: ImportedGuide) => {
+    const found: Partial<z.infer<typeof guideForm>> = {
+      series: guide.series,
+      week: guide.week?.toString(),
+      weekOf: guide.weekOf,
+      title: guide.title,
+      opening: formatVoices(guide.opening),
+      readings: formatLines(guide.readings),
+      reflection: guide.reflection,
+      questions: formatLines(guide.questions),
+      closing: formatVoices(guide.closing),
+      source: guide.source,
+    };
+    for (const [name, value] of Object.entries(found))
+      if (value)
+        form.setValue(name as keyof typeof found, value, {
+          shouldDirty: true,
+          shouldValidate: form.formState.isSubmitted,
+        });
+  };
+
   const onSubmit = form.handleSubmit(async (values) => {
     const opening = parseVoices(values.opening);
     if ('error' in opening) return form.setError('opening', { message: opening.error });
@@ -191,6 +215,7 @@ export function GuideEdit() {
         </Link>{' '}
         and are not entered here.
       </p>
+      <GuideFromPdf onGuide={fill} />
       {editor.error && <Alert tone="danger">{editor.error.message}</Alert>}
       <Form {...form}>
         <form onSubmit={onSubmit} className="grid gap-5" noValidate>
