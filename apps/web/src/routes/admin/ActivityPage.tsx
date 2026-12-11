@@ -34,7 +34,7 @@ export function ActivityPage() {
       {activity.isPending && <Loading />}
       {activity.data && activity.data.items.length === 0 && (
         <p className="text-sm text-muted">
-          Nothing yet. The first import or the first morning brief will show up here.
+          Nothing yet. Whatever an agent token writes will show up here.
         </p>
       )}
       {activity.data && activity.data.items.length > 0 && (

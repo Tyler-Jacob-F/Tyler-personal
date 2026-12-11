@@ -1,6 +1,6 @@
 /**
  * Every date the site shows, in one place. Each screen keeps the shape its render fixed
- * (the morning page says "Thursday, October 30"; the group says "Thursday, 5 November"),
+ * (the morning page says "Saturday" over "31 October 2026"; the group says "Thursday, 5 November"),
  * so the formats are named for what they are, not for a locale; the choice of shape is a
  * design question (docs/DESIGN-VALUES.md), not one each route answers for itself.
  *
@@ -67,15 +67,6 @@ export function shortDay(date: string, now = new Date()): string {
   const text = dayMonth.format(at);
   return at.getUTCFullYear() === now.getFullYear() ? text : `${text} ${at.getUTCFullYear()}`;
 }
-
-const weekdayMonthDay = new Intl.DateTimeFormat('en-US', {
-  weekday: 'long',
-  month: 'long',
-  day: 'numeric',
-  ...utc,
-});
-/** "Thursday, October 30": the morning page's way of naming a day. */
-export const briefDay = (date: string) => weekdayMonthDay.format(day(date));
 
 const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'long', ...utc });
 const dayMonthYear = new Intl.DateTimeFormat('en-GB', {

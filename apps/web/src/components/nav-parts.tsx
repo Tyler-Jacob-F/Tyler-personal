@@ -7,9 +7,10 @@ import { cn } from '@/lib/utils';
 export function PlaceLink({ place, pathname }: { place: Place; pathname: string }) {
   const active = isActive(place, pathname);
   return (
-    <NavLink
+    // A plain Link: NavLink would answer aria-current by its own match, which for "/" is
+    // the root alone, and Home is also lit on the commonplace book's screens.
+    <Link
       to={place.to}
-      end={place.end}
       aria-current={active ? 'page' : undefined}
       className={cn(
         'inline-flex h-11 items-center rounded-md px-2 text-[15px] transition-colors',
@@ -18,7 +19,7 @@ export function PlaceLink({ place, pathname }: { place: Place; pathname: string 
       )}
     >
       {place.label}
-    </NavLink>
+    </Link>
   );
 }
 

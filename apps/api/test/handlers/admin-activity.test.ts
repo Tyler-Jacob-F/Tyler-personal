@@ -28,11 +28,11 @@ describe('GET /api/admin/activity', () => {
       secretHash: 'h1',
     });
     const writer = await createAgentToken(t.db, {
-      name: 'brief-writer',
-      scopes: ['write:briefs'],
+      name: 'quote-keeper',
+      scopes: ['write:quotes'],
       secretHash: 'h2',
     });
-    // A person creates the recipe; the importer adds a version; the writer posts a brief.
+    // A person creates the recipe; the importer adds a version; the keeper adds a quote.
     const human = bodyOf<DocumentWithVersion>(
       await buildDocuments(t.db)(
         fakeEvent({
@@ -50,14 +50,14 @@ describe('GET /api/admin/activity', () => {
       authoredAt: '2014-03-03T00:00:00.000Z',
     });
     await createDocument(t.db, {
-      type: 'brief',
-      title: 'Brief for 2026-10-30',
+      type: 'quote',
+      title: 'Augustine: Our heart is restless',
       ring: 'me',
       owner,
       tags: [],
       body: '',
-      frontmatter: { title: 'Brief for 2026-10-30', date: '2026-10-30', sections: [] },
-      summary: 'morning brief',
+      frontmatter: { title: 'Augustine: Our heart is restless', text: 'Our heart is restless' },
+      summary: 'kept at Tyler’s word',
       author: { kind: 'agent', id: writer.id },
     });
 
@@ -66,11 +66,11 @@ describe('GET /api/admin/activity', () => {
     const { items } = bodyOf<ListAgentActivityResponse>(res);
     expect(items).toHaveLength(2);
     expect(items[0]).toMatchObject({
-      documentType: 'brief',
-      title: 'Brief for 2026-10-30',
+      documentType: 'quote',
+      title: 'Augustine: Our heart is restless',
       number: 1,
-      summary: 'morning brief',
-      token: { id: writer.id, name: 'brief-writer' },
+      summary: 'kept at Tyler’s word',
+      token: { id: writer.id, name: 'quote-keeper' },
     });
     expect(items[1]).toMatchObject({
       documentId: human.document.id,

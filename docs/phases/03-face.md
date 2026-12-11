@@ -285,3 +285,43 @@ What a fresh session should know that the files alone do not say.
   names and win on layout.
 - Only Tyler does: the tagging session (from Cowork or Claude Code, with the runbook's
   prompt), the Lighthouse run at the gate, and the gate itself on his phone.
+
+## The morning page, reworked (Dec 10, 2026)
+
+At Tyler's word; `docs/DESIGN-VALUES.md` "The morning page" changed first and is the
+contract. Everything above about the brief, the Office, Duet and Muse is history.
+
+- **What changed.** No agent writes the page. It shows the date, one kept passage of
+  Scripture and one kept quote, each the day's draw from its collection. The `brief` type,
+  `write:briefs`, the Office parser, `/briefs/:id` and `docs/runbooks/morning-brief.md` are
+  deleted.
+- **Asked and answered** (schema shape and data, so Tyler's): a verse is a reference only
+  and may be a range; the old briefs are hard-deleted, not retired, because he does not
+  want the record of them; agents may add to both collections.
+- **Two types**, `quote` ({ text, author?, source? }) and `verse` ({ reference }), both in
+  the `me` ring, titles defaulted, the version body an optional note. The reference parser
+  moved from the API to `packages/shared` so the verse schema refuses a reference the
+  passage service could not be asked for, and stores it the standard way.
+- **Migration `0010_commonplace`** deletes every brief with its versions (the one place a
+  version row is ever deleted; the append-only triggers are lifted inside the migration's
+  transaction and restored), takes `write:briefs` off every token, and teaches search a
+  quote's words, author and source and a verse's reference. `0011_import_philippians`
+  keeps Philippians 4:8, the last thing on the old front page, as the first verse.
+- **The draw** (`apps/web/src/lib/daily.ts`). Each item is scored by a hash of the date
+  and its id; the lowest wins. Chosen over a shuffled deck because a deck reshuffles the
+  whole run whenever an item is added, which would change the page under the reader;
+  this way adding one changes today only when the newcomer wins. One correction: never the
+  same item two days running. In the browser, so the "day" is the device's.
+- **The list cap** rose from 100 to 500 (`LIST_DOCUMENTS_MAX`): the draw needs the whole
+  collection. Past 500 of either, the oldest would silently stop being drawn; that is the
+  day to page the list or move the draw to the server.
+- **Decided without the brief:** the name "Commonplace" and its path; that it is not a nav
+  place (Home stays lit); the 22px lead size for a passage of 420 characters or fewer;
+  no label over the quote; "Today" on the book's rows; a duplicate reference is refused
+  in the form; the editors write no "what changed" line; removing is the usual soft
+  delete; `PlaceLink` became a plain `Link` so `aria-current` follows the place's own
+  rule; `briefDay` in `lib/dates.ts` went with its only caller.
+- **Only Tyler does:** revoke the `muse` and any `brief-writer` token on the Tokens screen
+  (the migration leaves them without the scope, not revoked) and stop the routine that
+  wrote the brief; grant `write:quotes` / `write:verses` to whichever token should keep
+  things; add quotes.

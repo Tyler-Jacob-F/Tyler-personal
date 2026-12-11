@@ -1,6 +1,6 @@
 import type { Passage } from '@the-keep/shared';
 import { HttpError, notFound } from '../../lib/http.js';
-import { formatReference, type ParsedReference } from './reference.js';
+import { formatReference, type ParsedReference } from '@the-keep/shared';
 import { versesFromMarked } from './text.js';
 
 /**

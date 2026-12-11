@@ -13,7 +13,7 @@ const create = { type: 'recipe', frontmatter: chili, body: '# Chili\n\nBrown the
 let t: TestDb;
 let importer: FakeAgent;
 let reader: FakeAgent;
-let briefWriter: FakeAgent;
+let quoteKeeper: FakeAgent;
 
 async function token(name: string, scopes: FakeAgent['scopes']): Promise<FakeAgent> {
   const created = await createAgentToken(t.db, {
@@ -28,7 +28,7 @@ beforeEach(async () => {
   t = await testDb();
   importer = await token('importer', ['read:documents', 'write:recipes']);
   reader = await token('reader', ['read:documents']);
-  briefWriter = await token('brief-writer', ['write:briefs']);
+  quoteKeeper = await token('quote-keeper', ['write:quotes']);
 });
 afterEach(() => t.close());
 
@@ -143,14 +143,14 @@ describe('/api/agent/documents', () => {
         method: 'POST',
         route: '/api/agent/documents',
         body: create,
-        agent: briefWriter,
+        agent: quoteKeeper,
       }),
     );
     expect(wrongType.statusCode).toBe(403);
 
     // A write-only token sees an empty list and gets 403 on a direct read.
     const list = await documents(
-      fakeEvent({ method: 'GET', route: '/api/agent/documents', agent: briefWriter }),
+      fakeEvent({ method: 'GET', route: '/api/agent/documents', agent: quoteKeeper }),
     );
     expect(bodyOf<ListDocumentsResponse>(list).items).toEqual([]);
     const got = await documents(
@@ -158,7 +158,7 @@ describe('/api/agent/documents', () => {
         method: 'GET',
         route: '/api/agent/documents/{id}',
         params: { id },
-        agent: briefWriter,
+        agent: quoteKeeper,
       }),
     );
     expect(got.statusCode).toBe(403);
@@ -211,55 +211,57 @@ describe('/api/agent/documents', () => {
     expect(bodyOf<DocumentWithVersion>(tagged).version.number).toBe(1);
   });
 
-  it('lets write:briefs post a brief and nothing else, titled from its date', async () => {
+  it('lets write:quotes keep a quote and nothing else, titled from its author and opening', async () => {
     const documents = buildDocuments(t.db);
     const res = await documents(
       fakeEvent({
         method: 'POST',
         route: '/api/agent/documents',
         body: {
-          type: 'brief',
+          type: 'quote',
           frontmatter: {
-            date: '2026-10-30',
-            sections: [{ heading: 'Today', body: '- 9:00 standup' }],
+            text: 'Our heart is restless until it rests in thee.',
+            author: 'Augustine',
           },
-          body: 'A quiet Thursday.',
-          summary: 'morning brief',
+          body: '',
+          summary: 'kept at Tyler’s word',
         },
-        agent: briefWriter,
+        agent: quoteKeeper,
       }),
     );
     expect(res.statusCode).toBe(201);
     const created = bodyOf<DocumentWithVersion>(res);
     expect(created.document).toMatchObject({
-      type: 'brief',
+      type: 'quote',
       ring: 'me',
-      slug: 'brief-for-2026-10-30',
+      slug: 'augustine-our-heart-is-restless-until-it-rests-in',
     });
-    expect(created.version.frontmatter.title).toBe('Brief for 2026-10-30');
-    expect(created.version.author.name).toBe('brief-writer');
+    expect(created.version.frontmatter.title).toBe(
+      'Augustine: Our heart is restless until it rests in…',
+    );
+    expect(created.version.author.name).toBe('quote-keeper');
     const recipe = await documents(
       fakeEvent({
         method: 'POST',
         route: '/api/agent/documents',
         body: create,
-        agent: briefWriter,
+        agent: quoteKeeper,
       }),
     );
     expect(recipe.statusCode).toBe(403);
-    const importerBrief = await documents(
+    const importerQuote = await documents(
       fakeEvent({
         method: 'POST',
         route: '/api/agent/documents',
         body: {
-          type: 'brief',
-          frontmatter: { date: '2026-10-30', sections: [{ heading: 'x', body: '' }] },
+          type: 'quote',
+          frontmatter: { text: 'x' },
           body: '',
         },
         agent: importer,
       }),
     );
-    expect(importerBrief.statusCode).toBe(403);
+    expect(importerQuote.statusCode).toBe(403);
   });
 
   it('refuses a request at the agent door without authorizer context, and closes doors a handler lacks', async () => {

@@ -1,13 +1,14 @@
 import type { z } from 'zod';
 import { type DocumentType, documentTypeSchema, type Ring, tagsSchema } from './document.js';
 import type { FrontmatterBase } from './types/base.js';
-import { briefFrontmatterSchema } from './types/brief.js';
 import { eventFrontmatterSchema } from './types/event.js';
 import { guideFrontmatterSchema } from './types/guide.js';
 import { liturgyFrontmatterSchema } from './types/liturgy.js';
+import { quoteFrontmatterSchema } from './types/quote.js';
 import { recipeTagsSchema, recipeTaxonomyGuide } from './types/recipe-taxonomy.js';
 import { recipeFrontmatterSchema } from './types/recipe.js';
 import { signupFrontmatterSchema } from './types/signup.js';
+import { verseFrontmatterSchema } from './types/verse.js';
 
 export interface TypeDefinition {
   /** Frontmatter schema; the single source of truth for client, server and MCP. */
@@ -36,33 +37,6 @@ const registry: Record<DocumentType, TypeDefinition> = {
       'when this version has been cooked (last as YYYY-MM-DD); leave it out for an untested ' +
       'version. The body is the method in markdown, with any headnote or notes as prose. ' +
       recipeTaxonomyGuide(),
-  },
-  brief: {
-    schema: briefFrontmatterSchema,
-    tags: tagsSchema,
-    defaultRing: 'me',
-    guide:
-      'brief: frontmatter is { date, sections, title? }. `date` is the day the brief is for ' +
-      '(YYYY-MM-DD, local to Tyler in America/New_York); `sections` is a list of ' +
-      '{ heading, body } with the body in markdown. The morning page reads four of them by ' +
-      'heading: "The day" (one line: liturgical day and season, sunrise, weather), "Office" ' +
-      '(the office in markdown; every part under its own "#### Name · Reference" label, ' +
-      '"#### Venite · Psalm 95", "#### First Lesson · Isaiah 40:1–11", "#### The Collect". ' +
-      'The page fetches each reading’s text from the reference in its label, in the ' +
-      'reader’s translation, so write the reference as a Bible gives it (book, chapter, ' +
-      'verses, en dash between) and nothing under a reading’s label; write the text under ' +
-      'a label that is not a reading, such as the collect, and above the first label for ' +
-      'the opening sentence and versicle. One exception: a reading from the Apocrypha ' +
-      '(Ecclesiasticus, Wisdom, Tobit, Judith, Baruch, Maccabees) keeps its full text ' +
-      'under its label, since not every source carries those books. Name the office in the ' +
-      'heading, "Office · Evening Prayer", when ' +
-      'a later version of the day carries a later office), "The brief" (at most three short ' +
-      'paragraphs), and "Today" (a ' +
-      'list, one line each, "9:00 · Pancakes with the kids"; a day name or "Dinner" may stand ' +
-      'where the time goes). Other sections fold into the brief. Title defaults to "Brief for ' +
-      '<date>". The version body is an optional lead paragraph. One brief per day: ' +
-      'list_documents with type brief first, and add a version to today’s if it already ' +
-      'exists.',
   },
   guide: {
     schema: guideFrontmatterSchema,
@@ -126,6 +100,36 @@ const registry: Record<DocumentType, TypeDefinition> = {
       'so one document per meeting; list_documents with type event before creating one so a ' +
       'moved meeting gets a version, not a twin. Documents of this type start in the group ' +
       'ring.',
+  },
+  quote: {
+    schema: quoteFrontmatterSchema,
+    tags: tagsSchema,
+    defaultRing: 'me',
+    guide:
+      'quote: a quote Tyler wants to keep; the morning page shows one a day, drawn by date in ' +
+      'code. frontmatter is { text, author?, source?, title? }: text is the quote itself, ' +
+      'exactly as written, plain prose without surrounding quotation marks, line breaks kept ' +
+      'for verse; author the name as a book prints it ("C. S. Lewis"), left out when no one ' +
+      'knows; source the work and year when known ("Mere Christianity, 1952"). Never ' +
+      'paraphrase, never guess an attribution: leave author or source out rather than ' +
+      'invent one. Title defaults from the author and the opening words. The body is an ' +
+      'optional note on why it was kept. One document per quote: search_documents with type ' +
+      'quote first so a quote already kept is not added twice. Only add a quote Tyler asks ' +
+      'you to keep.',
+  },
+  verse: {
+    schema: verseFrontmatterSchema,
+    tags: tagsSchema,
+    defaultRing: 'me',
+    guide:
+      'verse: a passage of Scripture Tyler wants to keep; the morning page shows one a day, ' +
+      'drawn by date in code. frontmatter is { reference, title? }: reference is one verse, ' +
+      'a range or a whole chapter as a Bible gives it ("Philippians 4:8", "Romans 8:38–39", ' +
+      '"Psalm 121", "Psalm 119:1–8, 33–40"), one book per document. Never include the text: ' +
+      'the page fetches it from the reference in the reader’s translation. Title defaults ' +
+      'to the reference. The body is an optional note on why it was kept. One document per ' +
+      'passage: list_documents with type verse first. Only add a passage Tyler asks you to ' +
+      'keep.',
   },
 };
 

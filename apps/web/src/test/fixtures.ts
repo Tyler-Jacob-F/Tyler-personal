@@ -131,47 +131,31 @@ export const tokens: Record<'importer' | 'cowork', AgentToken> = {
   },
 };
 
-export const briefFrontmatter = {
-  title: 'Brief for 2026-10-30',
-  date: '2026-10-30',
-  sections: [
-    { heading: 'The day', body: 'Feria · Season after Pentecost · Sunrise 7:35 · 48° and clear' },
-    {
-      heading: 'Office',
-      body: '*The Lord is in his holy temple.*\n\n#### Venite · Psalm 95\n\nO come, let us sing unto the Lord.\n\n#### The Collect\n\nAlmighty God, who hast knit together thine elect. Amen.',
-    },
-    {
-      heading: 'The brief',
-      body: 'Eleven days left at Roundtrip.\n\nJimmy’s costume still needs a belt.\n\nSmall group is at ours Thursday.\n\nA fourth item the page will not show.',
-    },
-    {
-      heading: 'Today',
-      body: '- 9:00 · Standup\n- 14:00 · Dentist\n- Dinner · [Chili](/recipes/9b2c6a6e-3b6e-4b2e-9a6e-2c6a6e3b6e4b) · weeknight',
-    },
-    { heading: 'Waiting on you', body: 'Two emails from the small group.' },
-  ],
-};
+const QUOTE_ID = '6b2c6a6e-3b6e-4b2e-9a6e-2c6a6e3b6e4b';
 
-export function briefDoc(
-  date = '2026-10-30',
-  id = '6b2c6a6e-3b6e-4b2e-9a6e-2c6a6e3b6e4b',
+/** A kept document of either collection, with the note as its body. */
+function keptDoc(
+  type: 'quote' | 'verse',
+  id: string,
+  frontmatter: Record<string, unknown>,
+  note = '',
 ): DocumentWithVersion {
   const version: Version = {
     id: `7${id.slice(1)}`,
     documentId: id,
     number: 1,
-    body: 'A quiet Thursday.',
-    frontmatter: { ...briefFrontmatter, date, title: `Brief for ${date}` },
-    author: { kind: 'agent', id: '8b2c6a6e-3b6e-4b2e-9a6e-2c6a6e3b6e4b', name: 'brief-writer' },
-    createdAt: `${date}T10:10:00.000Z`,
+    body: note,
+    frontmatter,
+    author,
+    createdAt: '2026-12-10T12:00:00.000Z',
     authoredAt: null,
-    summary: 'morning brief',
+    summary: '',
   };
   return {
     document: {
       id,
-      type: 'brief',
-      slug: `brief-for-${date}`,
+      type,
+      slug: `${type}-${id.slice(0, 8)}`,
       ring: 'me',
       owner: ids.owner,
       createdAt: version.createdAt,
@@ -182,6 +166,43 @@ export function briefDoc(
     version,
   };
 }
+
+export function verseDoc(
+  reference = 'Philippians 4:8',
+  id = 'eb2c6a6e-3b6e-4b2e-9a6e-2c6a6e3b6e4b',
+  note = '',
+): DocumentWithVersion {
+  return keptDoc('verse', id, { title: reference.replace(/-/g, '–'), reference }, note);
+}
+
+export const restless = {
+  title: 'Augustine: Thou hast made us for thyself, and our…',
+  text: 'Thou hast made us for thyself, and our heart is restless until it rests in thee.',
+  author: 'Augustine',
+  source: 'Confessions, I.1',
+};
+
+export function quoteDoc(
+  frontmatter: Record<string, unknown> = restless,
+  id = QUOTE_ID,
+  note = '',
+): DocumentWithVersion {
+  return keptDoc('quote', id, frontmatter, note);
+}
+
+/** Philippians 4:8 as `/api/passages` answers it in the ESV. */
+export const philippians = {
+  reference: 'Philippians 4:8',
+  translation: 'esv',
+  verses: [
+    {
+      chapter: 4,
+      verse: 8,
+      text: 'Finally, brothers, whatever is true, whatever is honorable, whatever is just, think about these things.',
+    },
+  ],
+  attribution: { text: 'ESV', url: 'https://www.esv.org' },
+};
 
 export const activity: AgentActivityItem[] = [
   {
@@ -199,13 +220,13 @@ export const activity: AgentActivityItem[] = [
   {
     kind: 'version',
     versionId: 'ab2c6a6e-3b6e-4b2e-9a6e-2c6a6e3b6e4b',
-    documentId: '6b2c6a6e-3b6e-4b2e-9a6e-2c6a6e3b6e4b',
-    documentType: 'brief',
-    slug: 'brief-for-2026-10-30',
-    title: 'Brief for 2026-10-30',
+    documentId: QUOTE_ID,
+    documentType: 'quote',
+    slug: 'augustine-thou-hast-made-us',
+    title: restless.title,
     number: 1,
-    summary: 'morning brief',
-    token: { id: '8b2c6a6e-3b6e-4b2e-9a6e-2c6a6e3b6e4b', name: 'brief-writer' },
+    summary: 'kept at Tyler’s word',
+    token: { id: '8b2c6a6e-3b6e-4b2e-9a6e-2c6a6e3b6e4b', name: 'quote-keeper' },
     createdAt: '2026-10-30T10:10:00.000Z',
     authoredAt: null,
   },

@@ -71,7 +71,7 @@ describe('TokensPage', () => {
       http.post('/api/admin/tokens', post),
     );
     render(<App />, { route: '/admin/tokens' });
-    await user.type(await screen.findByLabelText('Name'), 'Brief Writer');
+    await user.type(await screen.findByLabelText('Name'), 'Quote Keeper');
     await user.click(screen.getByRole('button', { name: 'Create token' }));
     expect(await screen.findByText(/lowercase letters/)).toBeInTheDocument();
     expect(screen.getByText('Pick at least one scope.')).toBeInTheDocument();
@@ -88,7 +88,7 @@ describe('TokensPage', () => {
         patched = await request.json();
         const updated: AgentToken = {
           ...tokens.importer,
-          scopes: ['read:documents', 'write:recipes', 'write:briefs'],
+          scopes: ['read:documents', 'write:recipes', 'write:quotes'],
         };
         items = [updated];
         return HttpResponse.json(updated);
@@ -97,16 +97,16 @@ describe('TokensPage', () => {
     render(<App />, { route: '/admin/tokens' });
     await user.click(await screen.findByRole('button', { name: 'Edit scopes' }));
     const row = screen.getByRole('listitem');
-    const briefs = within(row).getByRole('checkbox', { name: /write:briefs/ });
+    const quotes = within(row).getByRole('checkbox', { name: /write:quotes/ });
     expect(within(row).getByRole('checkbox', { name: /write:recipes/ })).toBeChecked();
-    expect(briefs).not.toBeChecked();
-    await user.click(briefs);
+    expect(quotes).not.toBeChecked();
+    await user.click(quotes);
     await user.click(within(row).getByRole('button', { name: 'Save scopes' }));
     await waitFor(() =>
-      expect(patched).toEqual({ scopes: ['read:documents', 'write:recipes', 'write:briefs'] }),
+      expect(patched).toEqual({ scopes: ['read:documents', 'write:recipes', 'write:quotes'] }),
     );
     expect(
-      await within(screen.getByRole('listitem')).findByText('write:briefs'),
+      await within(screen.getByRole('listitem')).findByText('write:quotes'),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save scopes' })).toBeNull();
   });

@@ -3,12 +3,14 @@ import {
   agentScopeSchema,
   agentTokenNameSchema,
   agentTokenSecretSchema,
-  briefFrontmatterSchema,
   callerSchema,
   createAgentTokenRequestSchema,
   updateAgentTokenRequestSchema,
   createDocumentRequestSchema,
+  displayReference,
   documentTypes,
+  quoteFrontmatterSchema,
+  verseFrontmatterSchema,
   writeScopeByType,
   writeScopeFor,
   createVersionRequestSchema,
@@ -192,7 +194,7 @@ describe('recipe taxonomy', () => {
       ]),
     ).toEqual(['course:breakfast', 'main:eggs', 'effort:weeknight', 'flag:vegetarian', 'camping']);
     expect(parseTags('recipe', [])).toEqual([]);
-    expect(parseTags('brief', ['anything:goes'])).toEqual(['anything:goes']);
+    expect(parseTags('quote', ['anything:goes'])).toEqual(['anything:goes']);
   });
 
   it('refuses an unknown facet value, an unknown namespace, and two values for one facet', () => {
@@ -234,39 +236,59 @@ describe('recipe taxonomy', () => {
   });
 });
 
-describe('brief frontmatter', () => {
-  const brief = {
-    date: '2026-10-30',
-    sections: [
-      { heading: 'Today', body: '- 9:00 standup\n- 14:00 dentist' },
-      { heading: 'Waiting on you', body: 'Two emails from the small group.' },
-    ],
+describe('quote and verse frontmatter', () => {
+  const quote = {
+    text: '  Thou hast made us for thyself, and our heart is restless until it rests in thee.  ',
+    author: 'Augustine',
+    source: 'Confessions, I.1',
   };
 
-  it('accepts a dated brief with sections and titles it from the date', () => {
-    const parsed = briefFrontmatterSchema.parse(brief);
-    expect(parsed.title).toBe('Brief for 2026-10-30');
-    expect(parsed.sections).toHaveLength(2);
-    expect(briefFrontmatterSchema.parse({ ...brief, title: 'Thursday' }).title).toBe('Thursday');
+  it('quote: the words, an author and a source, titled from the author and the opening', () => {
+    const parsed = quoteFrontmatterSchema.parse(quote);
+    expect(parsed.text).toBe(quote.text.trim());
+    expect(parsed.title).toBe('Augustine: Thou hast made us for thyself, and our…');
+    expect(quoteFrontmatterSchema.parse({ text: 'Know thyself.' }).title).toBe('Know thyself.');
+    expect(quoteFrontmatterSchema.parse({ ...quote, title: 'Restless' }).title).toBe('Restless');
+    expect(quoteFrontmatterSchema.safeParse({ author: 'Augustine' }).success).toBe(false);
+    expect(quoteFrontmatterSchema.safeParse({ text: '  ' }).success).toBe(false);
+    expect(quoteFrontmatterSchema.safeParse({ text: 'x', author: '' }).success).toBe(false);
   });
 
-  it('insists on a calendar date and at least one section with a heading', () => {
-    expect(briefFrontmatterSchema.safeParse({ ...brief, date: 'today' }).success).toBe(false);
-    expect(
-      briefFrontmatterSchema.safeParse({ ...brief, date: '2026-10-30T06:00:00Z' }).success,
-    ).toBe(false);
-    expect(briefFrontmatterSchema.safeParse({ ...brief, sections: [] }).success).toBe(false);
-    expect(
-      briefFrontmatterSchema.safeParse({ ...brief, sections: [{ heading: ' ', body: 'x' }] })
-        .success,
-    ).toBe(false);
+  it('verse: a reference, one verse or a range, stored the standard way and titled from it', () => {
+    expect(verseFrontmatterSchema.parse({ reference: 'Philippians 4:8' })).toEqual({
+      reference: 'Philippians 4:8',
+      title: 'Philippians 4:8',
+    });
+    const range = verseFrontmatterSchema.parse({ reference: ' Phil 4:4–9 ' });
+    expect(range.reference).toBe('Philippians 4:4-9');
+    expect(range.title).toBe('Philippians 4:4–9');
+    expect(verseFrontmatterSchema.parse({ reference: 'Psalm 121' }).reference).toBe('Psalm 121');
+    expect(verseFrontmatterSchema.parse({ reference: 'Ps 119:1-8, 33-40' }).reference).toBe(
+      'Psalm 119:1-8; 119:33-40',
+    );
+    expect(verseFrontmatterSchema.parse({ reference: 'Romans 8:38–9:1' }).reference).toBe(
+      'Romans 8:38-9:1',
+    );
+    expect(displayReference('Romans 8:38-39')).toBe('Romans 8:38–39');
   });
 
-  it('is registered with the me ring, the write:briefs scope and a guide', () => {
-    expect(schemaFor('brief').defaultRing).toBe('me');
-    expect(writeScopeFor('brief')).toBe('write:briefs');
-    expect(typeGuides()).toMatch(/brief: frontmatter/);
-    expect(parseFrontmatter('brief', brief).title).toBe('Brief for 2026-10-30');
+  it('verse: refuses a book no Bible has, a book with no chapter, and anything carrying text', () => {
+    for (const reference of ['Hezekiah 3:16', 'Philippians', 'whatever is true', '4:8', '']) {
+      expect(verseFrontmatterSchema.safeParse({ reference }).success).toBe(false);
+    }
+    const bad = verseFrontmatterSchema.safeParse({ reference: 'Hezekiah 3:16' });
+    expect(bad.error!.issues[0]!.message).toMatch(/as a Bible gives them/);
+  });
+
+  it('both are registered in the me ring, each with its own write scope and a guide', () => {
+    for (const type of ['quote', 'verse'] as const) {
+      expect(schemaFor(type).defaultRing).toBe('me');
+      expect(typeGuides()).toMatch(new RegExp(`${type}: a `));
+    }
+    expect(writeScopeFor('quote')).toBe('write:quotes');
+    expect(writeScopeFor('verse')).toBe('write:verses');
+    expect(parseFrontmatter('verse', { reference: 'Jn 3:16' }).title).toBe('John 3:16');
+    expect(isDocumentType('brief')).toBe(false);
   });
 });
 
@@ -422,17 +444,18 @@ describe('slugify', () => {
 });
 
 describe('agent scopes and tokens', () => {
-  it('knows exactly the brief’s five scopes plus the Group phase’s four', () => {
+  it('knows exactly its scopes: the brief’s, less write:briefs, the Group phase’s four, and the two collections', () => {
     expect([...agentScopes]).toEqual([
       'read:documents',
       'write:recipes',
-      'write:briefs',
       'write:notes',
       'read:reading',
       'write:events',
       'write:guides',
       'write:signups',
       'read:members',
+      'write:quotes',
+      'write:verses',
     ]);
     expect(agentScopeSchema.safeParse('write:documents').success).toBe(false);
   });
@@ -674,7 +697,15 @@ describe('the group’s types', () => {
   });
 
   it('registers the four in the group ring with guides, and scopes each for the claude token', () => {
-    expect(documentTypes).toEqual(['recipe', 'brief', 'guide', 'liturgy', 'signup', 'event']);
+    expect(documentTypes).toEqual([
+      'recipe',
+      'guide',
+      'liturgy',
+      'signup',
+      'event',
+      'quote',
+      'verse',
+    ]);
     for (const type of ['guide', 'liturgy', 'signup', 'event'] as const) {
       expect(schemaFor(type).defaultRing).toBe('group');
       expect(schemaFor(type).guide).toMatch(new RegExp(`^${type}:`));

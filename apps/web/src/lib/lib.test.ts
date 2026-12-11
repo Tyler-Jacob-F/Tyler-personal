@@ -1,6 +1,5 @@
 import { isActive, type Place } from '@/components/nav';
 import {
-  briefDay,
   clock,
   clock12,
   closesLine,
@@ -24,7 +23,6 @@ import { z } from 'zod';
 
 describe('dates', () => {
   it('names a calendar day the way each screen’s render does, without shifting the day', () => {
-    expect(briefDay('2026-10-30')).toBe('Friday, October 30');
     expect(dayHeading('2026-10-31')).toEqual({ weekday: 'Saturday', date: '31 October 2026' });
     expect(longDay('2026-11-05')).toBe('Thursday, 5 November');
     expect(dayLine('2026-11-05')).toBe('Thursday 5 November');
@@ -72,7 +70,9 @@ describe('dates', () => {
 describe('document types', () => {
   it('knows where every type lives, so Activity never links an event to a recipe', () => {
     expect(pathFor('recipe', 'r1')).toBe('/recipes/r1');
-    expect(pathFor('brief', 'b1')).toBe('/briefs/b1');
+    expect(pathFor('quote', 'q1')).toBe('/commonplace/quotes/q1/edit');
+    expect(pathFor('verse', 'v1')).toBe('/commonplace/verses/v1/edit');
+    expect(pathFor('brief', 'b1')).toBe('/');
     expect(pathFor('guide', 'g1')).toBe('/group/guide/g1');
     expect(pathFor('liturgy', 'l1')).toBe('/group/guide');
     expect(pathFor('signup', 's1')).toBe('/group/signups/s1');
@@ -81,12 +81,13 @@ describe('document types', () => {
     expect(typeLabel('signup')).toBe('Sign-up');
     expect(typeLabel('essay')).toBe('essay');
     expect(Object.keys(documentTypeInfo).sort()).toEqual([
-      'brief',
       'event',
       'guide',
       'liturgy',
+      'quote',
       'recipe',
       'signup',
+      'verse',
     ]);
   });
 });
@@ -125,9 +126,9 @@ describe('places', () => {
     expect(isActive(members, '/group/members/abc/edit')).toBe(true);
     expect(isActive(members, '/group/claim')).toBe(true);
     expect(isActive(members, '/group')).toBe(false);
-    const root: Place = { label: 'Home', to: '/', matches: ['/', '/briefs'] };
+    const root: Place = { label: 'Home', to: '/', matches: ['/', '/commonplace'] };
     expect(isActive(root, '/')).toBe(true);
-    expect(isActive(root, '/briefs/x')).toBe(true);
+    expect(isActive(root, '/commonplace/quotes/new')).toBe(true);
     expect(isActive(root, '/recipes')).toBe(false);
   });
 });

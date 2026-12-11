@@ -48,9 +48,14 @@ export const documentWithVersionSchema = z.object({
 });
 export type DocumentWithVersion = z.infer<typeof documentWithVersionSchema>;
 
+/**
+ * The cap is 500 since Dec 10, 2026: the morning page draws the day's quote and verse from
+ * the whole of each collection, so the list has to be able to return a whole collection.
+ */
+export const LIST_DOCUMENTS_MAX = 500;
 export const listDocumentsQuerySchema = z.object({
   type: documentTypeSchema.optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
+  limit: z.coerce.number().int().min(1).max(LIST_DOCUMENTS_MAX).default(50),
 });
 export type ListDocumentsQuery = z.infer<typeof listDocumentsQuerySchema>;
 

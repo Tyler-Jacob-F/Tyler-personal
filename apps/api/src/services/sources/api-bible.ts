@@ -1,6 +1,6 @@
 import type { Passage, Translation } from '@the-keep/shared';
 import { HttpError, notFound } from '../../lib/http.js';
-import { formatReference, type ParsedReference, passageIds } from './reference.js';
+import { formatReference, type ParsedReference, passageIds } from '@the-keep/shared';
 import { tidy, versesFromMarked } from './text.js';
 
 /**

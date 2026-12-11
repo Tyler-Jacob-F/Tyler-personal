@@ -98,7 +98,7 @@ describe('GET /api/documents/search', () => {
       'Shakshuka',
     ]);
     expect(titles(await search({ tags: 'course:breakfast', q: 'chili' }))).toEqual([]);
-    expect(titles(await search({ type: 'brief' }))).toEqual([]);
+    expect(titles(await search({ type: 'quote' }))).toEqual([]);
     // Nothing at all: the plain list, newest first.
     expect(titles(await search({}))).toEqual(['Chili', 'Shakshuka', 'Pancakes']);
     expect(titles(await search({ limit: '1' }))).toEqual(['Chili']);
@@ -147,7 +147,7 @@ describe('GET /api/documents/search', () => {
     });
     const writer = await createAgentToken(t.db, {
       name: 'writer',
-      scopes: ['write:briefs'],
+      scopes: ['write:quotes'],
       secretHash: 'w',
     });
     expect(

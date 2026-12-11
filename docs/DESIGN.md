@@ -87,7 +87,8 @@ frontmatter column. Initial types:
 | `note`   | title                                             | me           | Short, informal; the "what I'm working on" feed is notes promoted to public                  |
 | `survey` | questions[] (typed), closes_at, allow_anonymous   | group        | Responses are their own table, keyed by survey document and either a member or a share token |
 | `signup` | slots[] (label, capacity), closes_at              | group        | Dessert sign-ups and the like; claims are rows, not versions                                 |
-| `brief`  | date, sections[]                                  | me           | Written by an agent token; the dashboard renders today's                                     |
+| `quote`  | text, author, source                              | me           | Kept by hand or by an agent asked to; the morning page draws one a day by date               |
+| `verse`  | reference (a verse or a range)                    | me           | The text is fetched, never stored; the morning page draws one a day by date                  |
 | `page`   | title                                             | public       | Resume, about, bookstore list; versioned like everything else                                |
 
 **Members and agents** are separate tables. `member`: email, role (admin / group),
@@ -150,10 +151,11 @@ Three request paths worth naming for Claude Code:
    Lambda checks the member's ring against the document, validates frontmatter with the
    shared zod schema, inserts a version row, updates `current_version_id`. Attachments go
    up through a presigned S3 URL the same Lambda issues.
-2. **An agent posts the morning brief.** Claude → MCP server Lambda with a scoped token →
-   MCP translates `create_document(type: brief)` into the same `/api/documents` call with
-   the agent's token → the API records the agent as author. The dashboard renders the
-   newest `brief` in the `me` ring on next load.
+2. **An agent keeps a quote.** Claude → MCP server Lambda with a scoped token →
+   MCP translates `create_document(type: quote)` into the same `/api/documents` call with
+   the agent's token → the API records the agent as author. The morning page draws the
+   day's quote and passage from the `me` ring by date, in the browser. (Until Dec 10, 2026
+   this path posted a morning `brief`; the type and its rows are gone.)
 3. **A public visitor reads an essay.** Browser → CloudFront → `/api/public/essays/:slug`
    → a `public` Lambda with no authorizer that only ever reads documents whose ring is
    `public` and returns the current version. Public reads are cacheable at CloudFront for
@@ -178,8 +180,8 @@ middleware resolves identity, a second resolves permission.
 | `me`     | Tyler, role `admin`       | Cognito + Google; exactly one allowlisted admin email                                           | Everything: create and version any document, promote or demote rings, manage members and agent tokens |
 | `agents` | Named agent tokens        | `Authorization: Bearer <token>`, hashed at rest, presented to the MCP server or API directly    | Only the scopes on the token; never promotion to `public`, never member or token management           |
 
-**Agent scopes** are verbs on types: `read:documents`, `write:recipes`, `write:briefs`,
-`write:notes`, `read:reading`. A token for Duet might carry `write:briefs read:documents`.
+**Agent scopes** are verbs on types: `read:documents`, `write:recipes`, `write:quotes`,
+`write:verses`, `write:notes`, `read:reading`. A token might carry `write:quotes read:documents`.
 A token for a Claude Code session working on recipes carries `write:recipes`. Scopes are
 checked after identity and before any handler logic. Every version an agent writes records
 the token name as `author`, and the admin UI lists recent agent activity separately from
@@ -280,8 +282,9 @@ yours):
 - [x] Radius scale: 2px tags, 4px controls, 8px cards; avatars alone are round
 - [x] Dark palette designed as its own thing: warm near-black, cream text, designed first;
       light is paper, not an inversion; ship the system preference with a toggle
-- [x] Logged-in home: a morning page, one column, read top to bottom: the day, the Office,
-      the brief, the day's shape. Not widgets.
+- [x] Logged-in home: a morning page, one column, read top to bottom: the day, a passage
+      of Scripture, a quote, each drawn by date from what Tyler keeps. Not widgets.
+      (Until Dec 10, 2026: the day, the Office, the brief, the day's shape.)
 
 **Open questions** (not blocking Phase 0 or 1):
 
@@ -289,10 +292,10 @@ yours):
       db.t4g.micro? Aurora Serverless v2 at min 0 ACU (Oct 26, 2026).
 - [ ] Hardcover API: create an account and confirm the GraphQL endpoint exposes "currently
       reading" and shelves
-- [ ] Duet integration path: does Duet reach external MCP servers today, or does the brief
-      arrive via a scheduled Claude Code task posting to the API? Design the `brief` type
-      and `write:briefs` scope either way
-- [ ] Daily Office: which lectionary source, and is it a feed on the dashboard or a `page`?
+- [x] Duet integration path: closed Dec 10, 2026. No agent briefs the day; the `brief`
+      type and `write:briefs` are removed.
+- [x] Daily Office: closed Dec 10, 2026. No lectionary has an API worth a feed and the
+      Prayer Book is on the shelf; the morning page shows a kept passage and a kept quote.
 - [ ] Calendar: Google Calendar API sync into the group ring, or a hand-maintained `event`
       document type?
 - [ ] Recipe diff rendering: unified text diff only, or a structured ingredient diff too?

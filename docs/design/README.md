@@ -8,8 +8,7 @@ The renders win on layout, the contract on values.
 
 ## Present (Oct 30, 2026)
 
-- `morning-dark-phone.png`, `morning-light-phone.png` (1170 px wide, the full page)
-- `morning-dark-desktop.png`, `morning-light-desktop.png` (2560 px wide, the full page)
+- the morning page's four, since replaced (see Dec 10 below)
 - `nav-collapsed-dark-phone.png`, `nav-open-dark-phone.png`, `nav-open-light-phone.png`,
   `nav-dark-desktop.png`, `nav-light-desktop.png` (the desktop pair shows the Admin menu
   open)
@@ -61,3 +60,14 @@ phase restyles them with the primitives and the idiom above. The group's Guide, 
 Calendar and Members pages, the edit forms behind the co-leads' controls (the week's
 guide, the fixed liturgy, a sheet, a meeting), the link panel and the co-lead sign-in have
 none either; the Group phase builds them from the home's idiom.
+
+## Present (Dec 10, 2026): the morning page, reworked
+
+Not from the Design canvas: screenshots of the built page with sample data, taken when the
+brief and the Office left the page (`docs/phases/03-face.md` "The morning page,
+reworked"). They replace the Oct 30 morning renders, which showed the Office, the brief
+and the day's shape.
+
+- `morning-dark-phone.png`, `morning-light-phone.png`, `morning-dark-desktop.png`,
+  `morning-light-desktop.png`: the date, the day's passage, the day's quote
+- `commonplace-dark-phone.png`: the two collections

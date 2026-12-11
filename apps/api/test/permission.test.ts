@@ -113,9 +113,9 @@ describe('permission: documents, every caller × action × ring', () => {
   }
 
   it('matches a write scope to the document type, not to documents in general', () => {
-    const briefs: Caller = { kind: 'agent', id: ids.token, scopes: ['write:briefs'] };
-    expect(can(briefs, 'write', { ring: 'me', type: 'recipe' })).toBe(false);
-    expect(can(briefs, 'write', { ring: 'me', type: 'brief' })).toBe(true);
+    const quotes: Caller = { kind: 'agent', id: ids.token, scopes: ['write:quotes'] };
+    expect(can(quotes, 'write', { ring: 'me', type: 'recipe' })).toBe(false);
+    expect(can(quotes, 'write', { ring: 'me', type: 'quote' })).toBe(true);
   });
 
   it('knows which types are the group’s own', () => {

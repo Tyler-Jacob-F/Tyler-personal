@@ -121,6 +121,15 @@ describe('the top bar', () => {
       'href',
       '/recipes/new',
     );
+    // The commonplace book's two are made from anywhere.
+    expect(within(menu).getByRole('menuitem', { name: 'New verse' })).toHaveAttribute(
+      'href',
+      '/commonplace/verses/new',
+    );
+    expect(within(menu).getByRole('menuitem', { name: 'New quote' })).toHaveAttribute(
+      'href',
+      '/commonplace/quotes/new',
+    );
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('menu')).toBeNull();
   });

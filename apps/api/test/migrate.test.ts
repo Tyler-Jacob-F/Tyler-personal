@@ -1,4 +1,5 @@
 import type { PGlite } from '@electric-sql/pglite';
+import { verseFrontmatterSchema } from '@the-keep/shared';
 import { migrate, readMigrationFiles } from '../src/lib/migrate.js';
 import { migrationsDir, pgliteRunner } from './helpers/pglite.js';
 
@@ -22,6 +23,8 @@ describe('migration runner', () => {
       '0007_group.sql',
       '0008_guide.sql',
       '0009_claim_detail.sql',
+      '0010_commonplace.sql',
+      '0011_import_philippians.sql',
     ];
     expect(files.map((f) => f.name)).toEqual(names);
 
@@ -163,6 +166,80 @@ describe('0007_group', () => {
     const claim = `insert into signup_claim (document_id, slot, member_id) values ($1, 'Dessert', $2)`;
     await pg.query(claim, [doc.rows[0]!.id, owner]);
     await expect(pg.query(claim, [doc.rows[0]!.id, owner])).rejects.toThrow(/unique/);
+    await pg.close();
+  });
+});
+
+describe('0010_commonplace', () => {
+  it('deletes every brief outright, strips write:briefs, keeps the rest append-only and imports the first verse', async () => {
+    const pg = await freshPglite();
+    const runner = pgliteRunner(pg);
+    const files = await readMigrationFiles(migrationsDir);
+    await migrate(
+      runner,
+      files.filter((f) => f.name < '0010'),
+    );
+    const member = (await pg.query<{ id: string }>('select id from member limit 1')).rows[0]!.id;
+    const token = (
+      await pg.query<{ id: string }>(
+        `insert into agent_token (name, secret_hash, scopes) values ('muse', 'x', '["read:documents","write:briefs"]') returning id`,
+      )
+    ).rows[0]!.id;
+    for (const [type, slug] of [
+      ['brief', 'brief-for-2026-12-02'],
+      ['recipe', 'kept'],
+    ]) {
+      const doc = (
+        await pg.query<{ id: string }>(
+          'insert into document (type, slug, owner) values ($1, $2, $3) returning id',
+          [type, slug, member],
+        )
+      ).rows[0]!.id;
+      for (const number of [1, 2]) {
+        const version = await pg.query<{ id: string }>(
+          `insert into version (document_id, number, body, frontmatter, author_agent_token_id) values ($1, $2, 'x', '{"title":"t"}', $3) returning id`,
+          [doc, number, token],
+        );
+        await pg.query('update document set current_version_id = $1 where id = $2', [
+          version.rows[0]!.id,
+          doc,
+        ]);
+      }
+      await pg.query(
+        `insert into tag_change (document_id, tags, author_agent_token_id) values ($1, '["a"]', $2)`,
+        [doc, token],
+      );
+    }
+
+    await migrate(runner, files);
+
+    const types = await pg.query<{ type: string; n: number }>(
+      `select d.type, count(v.id)::int as n from document d left join version v on v.document_id = d.id
+       where d.slug <> 'steves-famous-chili' and d.slug <> 'tylers-chili' group by d.type order by d.type`,
+    );
+    expect(types.rows).toEqual([
+      { type: 'recipe', n: 2 },
+      { type: 'verse', n: 1 },
+    ]);
+    expect((await pg.query('select 1 from tag_change')).rows).toHaveLength(1);
+    const scopes = await pg.query<{ scopes: string[] }>('select scopes from agent_token');
+    expect(scopes.rows[0]!.scopes).toEqual(['read:documents']);
+
+    // The imported verse is current, fits its schema, and is findable by its reference.
+    const verse = await pg.query<{ frontmatter: unknown; found: boolean }>(
+      `select v.frontmatter, d.search @@ websearch_to_tsquery('english', 'philippians') as found
+       from document d join version v on v.id = d.current_version_id where d.type = 'verse'`,
+    );
+    expect(verse.rows).toEqual([
+      { frontmatter: { title: 'Philippians 4:8', reference: 'Philippians 4:8' }, found: true },
+    ]);
+    expect(verseFrontmatterSchema.parse(verse.rows[0]!.frontmatter)).toEqual(
+      verse.rows[0]!.frontmatter,
+    );
+
+    // The triggers are back: what is left is still append-only.
+    await expect(pg.query('delete from version')).rejects.toThrow(/append-only/);
+    await expect(pg.query('delete from tag_change')).rejects.toThrow(/append-only/);
     await pg.close();
   });
 });

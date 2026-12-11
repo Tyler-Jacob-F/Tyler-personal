@@ -12,7 +12,7 @@ export const agentTokenSecretSchema = z
   .string()
   .regex(/^keep_[A-Za-z0-9_-]{43}$/, 'not an agent token');
 
-/** Short, lowercase, hyphenated: `importer`, `cowork`, `brief-writer`. It is the author name history shows. */
+/** Short, lowercase, hyphenated: `importer`, `cowork`, `quote-keeper`. It is the author name history shows. */
 export const agentTokenNameSchema = z
   .string()
   .trim()
