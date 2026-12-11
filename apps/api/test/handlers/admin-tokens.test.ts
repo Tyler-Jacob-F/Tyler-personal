@@ -74,7 +74,7 @@ describe('GET and DELETE /api/admin/tokens', () => {
       fakeEvent({
         method: 'POST',
         route: '/api/admin/tokens',
-        body: { name: 'brief-writer', scopes: ['write:briefs'] },
+        body: { name: 'quote-keeper', scopes: ['write:quotes'] },
       }),
     );
     expect(b.statusCode).toBe(201);
@@ -82,7 +82,7 @@ describe('GET and DELETE /api/admin/tokens', () => {
     const list = await api(fakeEvent({ method: 'GET', route: '/api/admin/tokens' }));
     expect(list.statusCode).toBe(200);
     const items = bodyOf<ListAgentTokensResponse>(list).items;
-    expect(items.map((i) => i.name)).toEqual(['brief-writer', 'importer']);
+    expect(items.map((i) => i.name)).toEqual(['quote-keeper', 'importer']);
     for (const item of items) expect(JSON.stringify(item)).not.toMatch(/keep_|secret/);
 
     const del = await api(
@@ -121,17 +121,17 @@ describe('PATCH /api/admin/tokens/{id}', () => {
         method: 'PATCH',
         route: '/api/admin/tokens/{id}',
         params: { id: token.id },
-        body: { scopes: ['write:briefs', 'read:documents', 'write:briefs'] },
+        body: { scopes: ['write:quotes', 'read:documents', 'write:quotes'] },
       }),
     );
     expect(res.statusCode).toBe(200);
     expect(bodyOf<AgentToken>(res)).toMatchObject({
       id: token.id,
       name: 'importer',
-      scopes: ['read:documents', 'write:briefs'],
+      scopes: ['read:documents', 'write:quotes'],
     });
     const stored = await findAgentTokenByHash(t.db, hashAgentSecret(secret));
-    expect(stored?.scopes).toEqual(['read:documents', 'write:briefs']);
+    expect(stored?.scopes).toEqual(['read:documents', 'write:quotes']);
   });
 
   it('refuses an empty set, an unknown scope, a revoked token and an unknown id', async () => {

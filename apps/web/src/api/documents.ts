@@ -15,7 +15,10 @@ import { useApi, useInvalidateAll } from '@/api/context';
 
 export const documentKeys = {
   all: ['documents'] as const,
-  list: (type: string) => [...documentKeys.all, 'list', type] as const,
+  list: (type: string, limit?: number) =>
+    limit === undefined
+      ? ([...documentKeys.all, 'list', type] as const)
+      : ([...documentKeys.all, 'list', type, limit] as const),
   search: (type: string, q: string, tags: string[]) =>
     [...documentKeys.all, 'search', type, q, tags.join(',')] as const,
   detail: (id: string) => [...documentKeys.all, 'detail', id] as const,
@@ -24,11 +27,13 @@ export const documentKeys = {
     [...documentKeys.all, 'diff', id, from, to] as const,
 };
 
-export function useDocuments(type: string) {
+/** The newest documents of a type; `limit` when a screen needs more than the server's default 50. */
+export function useDocuments(type: string, limit?: number) {
   const api = useApi();
   return useQuery({
-    queryKey: documentKeys.list(type),
-    queryFn: () => api('/api/documents', { schema: listDocumentsResponseSchema, query: { type } }),
+    queryKey: documentKeys.list(type, limit),
+    queryFn: () =>
+      api('/api/documents', { schema: listDocumentsResponseSchema, query: { type, limit } }),
   });
 }
 

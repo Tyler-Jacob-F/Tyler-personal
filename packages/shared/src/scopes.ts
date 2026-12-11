@@ -8,19 +8,23 @@ import type { DocumentType } from './document.js';
  * (`write:questions` until the Nov 2, 2026 refresh; migration 0008 renamed it on tokens);
  * `write:signups` (a sheet and the names on its slots) and `read:members` (the directory,
  * so a name can be matched to a row) for the one-time seed from the Google Sheet, removed
- * from the token once it is done. A token carries a subset and nothing here grants
+ * from the token once it is done. `write:briefs` left with the brief type (Dec 10, 2026;
+ * migration 0010 took it off every token) and `write:quotes` and `write:verses` arrived:
+ * an agent may add to the two collections the morning page draws from, never choose the
+ * day's draw. A token carries a subset and nothing here grants
  * promotion, member management or token management.
  */
 export const agentScopes = [
   'read:documents',
   'write:recipes',
-  'write:briefs',
   'write:notes',
   'read:reading',
   'write:events',
   'write:guides',
   'write:signups',
   'read:members',
+  'write:quotes',
+  'write:verses',
 ] as const;
 export const agentScopeSchema = z.enum(agentScopes);
 export type AgentScope = z.infer<typeof agentScopeSchema>;
@@ -31,11 +35,12 @@ export type AgentScope = z.infer<typeof agentScopeSchema>;
  */
 export const writeScopeByType: Record<DocumentType, AgentScope | null> = {
   recipe: 'write:recipes',
-  brief: 'write:briefs',
   guide: 'write:guides',
   liturgy: null,
   signup: 'write:signups',
   event: 'write:events',
+  quote: 'write:quotes',
+  verse: 'write:verses',
 };
 
 export function writeScopeFor(type: DocumentType): AgentScope | null {

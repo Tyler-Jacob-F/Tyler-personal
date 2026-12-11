@@ -67,7 +67,7 @@ and only there.
 
 ## Type
 
-- **Long-form** (recipes, essays, briefs, the Office): Literata, variable,
+- **Long-form** (recipes, essays, Scripture, quotes): Literata, variable,
   `font-optical-sizing: auto`. Body 18px / 1.6. Measure ≤ 65ch (`max-width: 42rem` on a
   reading column). Italic for headnotes and asides.
 - **UI:** Source Sans 3, 14–15px. `font-variant-numeric: tabular-nums` on every time,
@@ -138,24 +138,37 @@ is `course:breakfast` plus words.
 
 ## The morning page
 
+Reworked Dec 10, 2026, at Tyler's word: no agent briefs the day any more, and there is no
+lectionary API worth a feed (the Prayer Book is on the shelf). The page keeps its shape
+and its restraint and loses everything that was written for it.
+
 A page, not a dashboard: one column, reading measure, read top to bottom.
 
-1. **The day:** date, liturgical day and season, sunrise, weather, in one line.
-2. **The Office:** Morning Prayer inline, readings included; the only accented element on
-   the page. It opens folded: one row per part, its name and the reference, the glance
-   before the book on the shelf is opened. "Read it here" unfolds the text for a morning
-   at a desk, each reading fetched from its reference in the translation the device has
-   chosen ("Read in", remembered); the fold returns on the next visit.
-3. **The brief:** at most three items.
-4. **The day's shape:** calendar, who hosts Thursday, dinner.
+1. **The day:** the weekday and the date. Nothing else; nobody fetches weather.
+2. **Scripture:** one passage from the ones Tyler keeps, its reference as the eyebrow and
+   the only accented element on the page, in the panel the Office had. Kept as a reference
+   only (a verse, a range, a whole psalm); the text is fetched from the reference in the
+   translation the device has chosen ("Read in", remembered, ESV until chosen). A short
+   passage is set a size up (Literata 22 / 1.5); a long one reads at the reading size.
+   When no source can serve it, the reference stands with one line saying so.
+3. **A quote:** one from the ones Tyler keeps, at the reading size, signed underneath:
+   author in `muted`, the work in italic. No label over it: Scripture is announced, a
+   quote is signed.
+
+Each is **the day's draw**: chosen by the calendar date in code (`lib/daily.ts`), the same
+on every device all day, never the same one two days running, every item equally likely.
+No agent, no stored state, no button to draw again. A note kept with a passage or a quote
+shows under it in italic.
+
+The two collections are the **commonplace book** (`/commonplace`): two hairline lists,
+Scripture and Quotes, each row its editor, the day's draw marked "Today" in `muted`. It
+is not a nav place; it belongs to Home, which stays lit there, and "New" makes a verse or
+a quote from anywhere. Agents may add to either collection with `write:verses` or
+`write:quotes`, when asked to keep one; nothing but the date chooses the draw.
 
 Never: counts or badges, an inbox, news, streaks, Ishar operational data, the resume,
-progress bars, red, a greeting by name, more than one accented element, urgency.
-
-The lectionary source for the Office is the brief's open question. Until a direct source
-earns its place, Duet carries the readings' references as a section of the brief, the
-page's Office slot renders that section, and the text of each reading comes from
-`/api/passages` (docs/phases/04-group.md "Translations").
+progress bars, red, a greeting by name, more than one accented element, urgency, a
+"another" button.
 
 ## Screens
 
@@ -163,7 +176,7 @@ Reference renders live in `docs/design/` as PNGs exported from the design canvas
 screen per mode per width (`<screen>-<mode>-<width>.png`, for example
 `morning-dark-phone.png`). Match them.
 
-1. **Morning page** (`/`): as above.
+1. **Morning page** (`/`): as above. **Commonplace** (`/commonplace`): as above.
 2. **Recipe** (`/recipes/:slug`): title; headnote in italic; provenance line; facets as
    quiet chips; active and total minutes in tabular figures; ingredient groups with
    headings; method as numbered markdown; a "Changed in vN" note; version line

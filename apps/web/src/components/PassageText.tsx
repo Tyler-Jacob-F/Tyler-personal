@@ -2,8 +2,22 @@ import { type Passage, type Translation, translationInfo, type Verse } from '@th
 import { useFums } from '@/lib/fums';
 import { cn } from '@/lib/utils';
 
-/** A passage's verses as reading paragraphs, one per chapter; verse numbers are not shown. */
-export function PassageParagraphs({ verses, className }: { verses: Verse[]; className?: string }) {
+/** Above the reading size and below a title: a short passage that is the page's subject. */
+export const leadText = 'font-serif text-[22px] leading-[1.5] text-text-strong';
+
+/**
+ * A passage's verses as reading paragraphs, one per chapter; verse numbers are not shown.
+ * `lead` sets a short passage a size up, for the morning page's verse.
+ */
+export function PassageParagraphs({
+  verses,
+  className,
+  lead = false,
+}: {
+  verses: Verse[];
+  className?: string;
+  lead?: boolean;
+}) {
   const chapters: Verse[][] = [];
   for (const verse of verses) {
     const last = chapters[chapters.length - 1];
@@ -13,7 +27,7 @@ export function PassageParagraphs({ verses, className }: { verses: Verse[]; clas
   return (
     <>
       {chapters.map((chapter) => (
-        <p key={chapter[0]!.chapter} className={cn('reading', className)}>
+        <p key={chapter[0]!.chapter} className={cn(lead ? leadText : 'reading', className)}>
           {chapter.map((v) => v.text).join(' ')}
         </p>
       ))}

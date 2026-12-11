@@ -4,7 +4,7 @@ import {
   normalizeReference,
   parseReference,
   passageIds,
-} from '../src/services/sources/reference.js';
+} from '@the-keep/shared';
 import { versesFromMarked } from '../src/services/sources/text.js';
 
 describe('parseReference', () => {

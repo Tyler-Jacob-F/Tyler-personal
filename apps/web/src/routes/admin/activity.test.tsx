@@ -31,12 +31,11 @@ describe('ActivityPage', () => {
     );
     expect(within(rows[0]!).getByText('Beef')).toBeInTheDocument();
     expect(within(rows[0]!).getByText('Cookoff')).toBeInTheDocument();
-    expect(within(rows[1]!).getByText('brief-writer')).toBeInTheDocument();
-    expect(within(rows[1]!).getByText('Brief')).toBeInTheDocument();
-    expect(within(rows[1]!).getByRole('link', { name: 'Brief for 2026-10-30' })).toHaveAttribute(
-      'href',
-      '/briefs/6b2c6a6e-3b6e-4b2e-9a6e-2c6a6e3b6e4b',
-    );
+    expect(within(rows[1]!).getByText('quote-keeper')).toBeInTheDocument();
+    expect(within(rows[1]!).getByText('Quote')).toBeInTheDocument();
+    expect(
+      within(rows[1]!).getByRole('link', { name: /^Augustine: Thou hast made us/ }),
+    ).toHaveAttribute('href', '/commonplace/quotes/6b2c6a6e-3b6e-4b2e-9a6e-2c6a6e3b6e4b/edit');
     expect(within(rows[2]!).getByText('importer')).toBeInTheDocument();
     expect(within(rows[2]!).getByRole('link', { name: 'Chili' })).toHaveAttribute(
       'href',

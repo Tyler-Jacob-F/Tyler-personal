@@ -60,7 +60,7 @@ describe('agent tokens', () => {
     });
     const b = await createAgentToken(t.db, {
       name: 'b',
-      scopes: ['write:briefs'],
+      scopes: ['write:quotes'],
       secretHash: 'h2',
     });
     await revokeAgentToken(t.db, a.id);

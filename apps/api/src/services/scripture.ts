@@ -1,5 +1,8 @@
 import {
   APOCRYPHA_FALLBACK,
+  formatReference,
+  normalizeReference,
+  parseReference,
   type Passage,
   passageQuerySchema,
   type Translation,
@@ -10,13 +13,12 @@ import { API_BIBLE_ID_ENV, API_BIBLE_IDS, fromApiBible } from './sources/api-bib
 import { fromBibleApi } from './sources/bible-api.js';
 import { fromEsv } from './sources/esv.js';
 import { type KeySource, keysFromSsm } from './sources/keys.js';
-import { formatReference, normalizeReference, parseReference } from './sources/reference.js';
 
-export { normalizeReference } from './sources/reference.js';
+export { normalizeReference } from '@the-keep/shared';
 
 /**
  * Readings resolved to text (docs/phases/04-group.md "The refresh", "Translations"): a
- * reference as a guide or the brief writes it, in the translation the reader chose, from
+ * reference as a guide or a kept verse writes it, in the translation the reader chose, from
  * whichever source serves that translation. A translation that needs a key the
  * deployment lacks answers 503 `translation_unavailable`, and the page says so. A reading
  * from the Apocrypha in a translation that has none is served from the Douay-Rheims

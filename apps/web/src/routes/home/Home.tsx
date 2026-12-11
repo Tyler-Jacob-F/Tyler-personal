@@ -1,28 +1,24 @@
-import { useDocuments } from '@/api/documents';
-import { Loading, QueryError } from '@/components/QueryState';
-import { briefDay, todayIso } from '@/lib/dates';
-import { briefOf } from '@/routes/briefs/brief';
-import { pickBrief } from '@/routes/home/home';
+import { QueryError } from '@/components/QueryState';
+import { todays, useQuotes, useVerses } from '@/lib/commonplace';
+import { todayIso } from '@/lib/dates';
 import { Morning } from '@/routes/home/Morning';
 
-/** The logged-in home is the morning page, from today's brief; the latest one if today's is not in yet. */
+/**
+ * The logged-in home is the morning page: the date, and the day's draw from each of the
+ * two collections in the commonplace book. Nothing writes the page; the date chooses.
+ */
 export function Home() {
-  const briefs = useDocuments('brief');
   const today = todayIso();
-  if (briefs.isError) return <QueryError queries={[briefs]} />;
-  if (briefs.isPending) return <Loading />;
-  const picked = pickBrief(briefs.data.items, today);
-  const brief = picked ? briefOf(picked.item.version.frontmatter) : null;
+  const { query: verseQuery, verses } = useVerses();
+  const { query: quoteQuery, quotes } = useQuotes();
+  if (verseQuery.isError || quoteQuery.isError)
+    return <QueryError queries={[verseQuery, quoteQuery]} />;
   return (
     <Morning
       date={today}
-      brief={brief}
-      version={picked?.item.version}
-      note={
-        picked && !picked.isToday && brief
-          ? `Today’s brief is not in yet; this is ${briefDay(brief.date)}’s.`
-          : null
-      }
+      // Undefined while a collection loads: the date stands alone rather than a spinner.
+      verse={verseQuery.isPending ? undefined : todays(verses, today, 'verse')}
+      quote={quoteQuery.isPending ? undefined : todays(quotes, today, 'quote')}
     />
   );
 }

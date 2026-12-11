@@ -8,9 +8,19 @@ export type Ring = z.infer<typeof ringSchema>;
 /**
  * Document types the registry knows, in the order they arrived. Later types append here.
  * `questions` (Oct 2026) became `guide` in the Phase 4 refresh (Nov 2, 2026); migration
- * 0008 retired its rows.
+ * 0008 retired its rows. `brief` (Oct 2026) was removed on Dec 10, 2026, when the morning
+ * page stopped being written by an agent; migration 0010 deleted its rows, and `quote` and
+ * `verse` arrived the same day.
  */
-export const documentTypes = ['recipe', 'brief', 'guide', 'liturgy', 'signup', 'event'] as const;
+export const documentTypes = [
+  'recipe',
+  'guide',
+  'liturgy',
+  'signup',
+  'event',
+  'quote',
+  'verse',
+] as const;
 export const documentTypeSchema = z.enum(documentTypes);
 export type DocumentType = z.infer<typeof documentTypeSchema>;
 

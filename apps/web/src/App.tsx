@@ -3,7 +3,9 @@ import { RequireAuth } from '@/auth/RequireAuth';
 import { AppShell } from '@/components/AppShell';
 import { ActivityPage } from '@/routes/admin/ActivityPage';
 import { TokensPage } from '@/routes/admin/TokensPage';
-import { BriefDetail } from '@/routes/briefs/BriefDetail';
+import { CommonplacePage } from '@/routes/commonplace/CommonplacePage';
+import { QuoteEditor } from '@/routes/commonplace/QuoteEditor';
+import { VerseEditor } from '@/routes/commonplace/VerseEditor';
 import { GroupFrame, GroupGate } from '@/group/GroupGate';
 import { CalendarPage } from '@/routes/group/CalendarPage';
 import { ClaimPage } from '@/routes/group/ClaimPage';
@@ -58,7 +60,11 @@ export function App() {
       <Route element={<RequireAuth />}>
         <Route element={<AppShell />}>
           <Route index element={<Home />} />
-          <Route path="/briefs/:id" element={<BriefDetail />} />
+          <Route path="/commonplace" element={<CommonplacePage />} />
+          <Route path="/commonplace/verses/new" element={<VerseEditor />} />
+          <Route path="/commonplace/verses/:id/edit" element={<VerseEditor />} />
+          <Route path="/commonplace/quotes/new" element={<QuoteEditor />} />
+          <Route path="/commonplace/quotes/:id/edit" element={<QuoteEditor />} />
           <Route path="/recipes" element={<RecipeList />} />
           <Route path="/recipes/new" element={<RecipeEditor />} />
           <Route path="/recipes/:id" element={<RecipeDetail />} />

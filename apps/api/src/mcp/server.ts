@@ -31,15 +31,15 @@ import {
 import { listMembersFor } from '../services/members.js';
 
 export const SERVER_NAME = 'the-keep';
-export const SERVER_VERSION = '0.6.0';
+export const SERVER_VERSION = '0.7.0';
 
 const idField = z
   .uuid()
   .describe('The document id, as list_documents or create_document returned it.');
 
 const instructions = [
-  'The Keep is Tyler’s personal system of record: every document (recipes today, briefs and',
-  'notes later) is typed, versioned and private by default. Saving never overwrites; it appends',
+  'The Keep is Tyler’s personal system of record: every document (recipes, and the quotes and',
+  'passages of Scripture he keeps) is typed, versioned and private by default. Saving never overwrites; it appends',
   'a version with a one-line summary of what changed. Your token carries scopes: read:documents',
   'to list and read, write:<type>s to create documents of a type and add versions to them.',
   'Nothing here can make a document public; that is a human click in the admin UI. Use',
@@ -52,6 +52,9 @@ const instructions = [
   'token may also make a',
   'sheet and put names on its slots (claim_slot), and with read:members look the names up',
   '(list_members): the one-time seed from the old Google Sheet. Nothing touches a member row.',
+  'A quote or a verse is added only when Tyler asks for that one to be kept: the words exactly,',
+  'no guessed attribution, and for a verse the reference alone, never its text. The morning',
+  'page draws one of each a day by date, in code; no tool chooses or changes the day’s draw.',
 ].join(' ');
 
 /** A model-sized view of a document: identity and the current version's facts, not its body. */
@@ -143,7 +146,7 @@ export function createKeepServer(db: Db, identity: Identity, log: Logger): McpSe
       description:
         `List the documents your token may read, newest first, each with its id, type, slug, ` +
         `title, ring, tags and current version number, summary, author and dates. Filter by ` +
-        `type (${types}) and cap the count with limit (1 to 100, default 50). Call this before ` +
+        `type (${types}) and cap the count with limit (1 to 500, default 50). Call this before ` +
         `creating anything so an existing document gets a new version rather than a duplicate. ` +
         `Needs read:documents.`,
       inputSchema: listDocumentsQuerySchema,

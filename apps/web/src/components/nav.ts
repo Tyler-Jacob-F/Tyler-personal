@@ -1,3 +1,5 @@
+import { COMMONPLACE, quotePath, versePath } from '@/lib/commonplace';
+
 /**
  * The nav of docs/DESIGN-VALUES.md: places, not verbs. Admin is appended for the admin
  * role. Writing and Group lead to a one-line "not yet" page until their phases.
@@ -13,7 +15,7 @@ export interface Place {
 }
 
 export const PLACES: Place[] = [
-  { label: 'Home', to: '/', matches: ['/', '/briefs'] },
+  { label: 'Home', to: '/', matches: ['/', '/commonplace'] },
   { label: 'Recipes', to: '/recipes', matches: ['/recipes'] },
   { label: 'Writing', to: '/writing', matches: ['/writing'] },
   { label: 'Group', to: '/group', matches: ['/group'] },
@@ -56,6 +58,9 @@ export interface Creatable {
 
 export const CREATABLE: Creatable[] = [
   { type: 'recipe', label: 'Recipe', to: '/recipes/new', within: '/recipes' },
+  // The commonplace book's two; the verse's own screens come first so "New" follows them.
+  { type: 'verse', label: 'Verse', to: versePath(), within: `${COMMONPLACE}/verses` },
+  { type: 'quote', label: 'Quote', to: quotePath(), within: COMMONPLACE },
 ];
 
 export function currentCreatable(pathname: string): Creatable {
