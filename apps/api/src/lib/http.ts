@@ -8,7 +8,9 @@ import { ZodError, z } from 'zod';
 import type { AgentAuthorizerContext } from '../auth/agent-authorizer.js';
 import type { GroupAuthorizerContext } from '../auth/group-authorizer.js';
 import { ConflictError, NotFoundError } from '../db/repositories.js';
+import { isResuming } from './data-api.js';
 import { createLogger, type Logger } from './logger.js';
+import { timed } from './timing.js';
 
 /** A request through the people's door: the Cognito JWT authorizer verified it. */
 export type MemberEvent = APIGatewayProxyEventV2WithJWTAuthorizer;
@@ -65,6 +67,9 @@ export const unauthorized = (message = 'sign in required') =>
   new HttpError(401, 'unauthorized', message);
 export const forbidden = (message = 'not allowed') => new HttpError(403, 'forbidden', message);
 export const notFound = (what = 'resource') => new HttpError(404, 'not_found', `${what} not found`);
+
+/** The error code of a 503 that only means "the database is waking"; the web client retries it. */
+export const WAKING = 'waking';
 
 export function json(status: number, body: unknown): ApiResult {
   return {
@@ -150,25 +155,27 @@ export function createApi<TIdentity>({
       door,
     });
     const started = Date.now();
-    try {
-      const route = routes[routeKey];
-      if (!route) throw notFound('route');
-      const identifyAt = identify[door];
-      if (!identifyAt) throw unauthorized(`no ${door} door on this route`);
-      const identity = await identifyAt(event, log);
-      const result = await route({
-        event,
-        identity,
-        params: (event.pathParameters ?? {}) as Record<string, string>,
-        query: (event.queryStringParameters ?? {}) as Record<string, string>,
-        body: parseBody(event),
-        log,
-      });
-      log.info('handled', { status: result.statusCode, ms: Date.now() - started });
-      return result;
-    } catch (error) {
-      return errorResponse(error, log, started);
-    }
+    return timed(async () => {
+      try {
+        const route = routes[routeKey];
+        if (!route) throw notFound('route');
+        const identifyAt = identify[door];
+        if (!identifyAt) throw unauthorized(`no ${door} door on this route`);
+        const identity = await identifyAt(event, log);
+        const result = await route({
+          event,
+          identity,
+          params: (event.pathParameters ?? {}) as Record<string, string>,
+          query: (event.queryStringParameters ?? {}) as Record<string, string>,
+          body: parseBody(event),
+          log,
+        });
+        log.info('handled', { status: result.statusCode, ms: Date.now() - started });
+        return result;
+      } catch (error) {
+        return errorResponse(error, log, started);
+      }
+    });
   };
 }
 
@@ -189,11 +196,13 @@ export async function handleRequest(
     ...fields,
   });
   const started = Date.now();
-  try {
-    return await run(log, started);
-  } catch (error) {
-    return errorResponse(error, log, started);
-  }
+  return timed(async () => {
+    try {
+      return await run(log, started);
+    } catch (error) {
+      return errorResponse(error, log, started);
+    }
+  });
 }
 
 export function errorResponse(error: unknown, log: Logger, started: number): ApiResult {
@@ -209,6 +218,12 @@ export function errorResponse(error: unknown, log: Logger, started: number): Api
   }
   if (error instanceof ConflictError) {
     return json(409, { error: 'conflict', message: error.message });
+  }
+  // The cluster was still resuming when this Lambda's patience ran out (LAMBDA_RESUME_RETRY).
+  // Not a fault: the client waits and asks again, and the loading screen says why.
+  if (isResuming(error)) {
+    log.warn('still resuming', { ms: Date.now() - started });
+    return json(503, { error: WAKING, message: 'the database is still waking; try again' });
   }
   log.error('unhandled', { error, ms: Date.now() - started });
   return json(500, { error: 'internal', message: 'something went wrong' });

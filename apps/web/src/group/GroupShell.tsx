@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { focusRing } from '@/components/ui/styles';
 import { useGroup } from '@/group/context';
 import { GROUP_PLACES } from '@/group/places';
+import { GatehouseLink } from '@/components/GatehouseLink';
 import { cn } from '@/lib/utils';
 
 /**
@@ -100,6 +101,7 @@ export function GroupShell() {
       <main className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-4xl px-4 py-8 md:px-6 md:py-10">
           <Outlet />
+          <GatehouseLink className="mt-16" />
         </div>
       </main>
     </div>

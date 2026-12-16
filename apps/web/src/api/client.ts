@@ -1,6 +1,7 @@
 import { apiErrorSchema } from '@the-keep/shared';
 import type { z } from 'zod';
 import { config } from '@/config';
+import { beginRequest, endRequest, parseServerTiming } from '@/lib/trace';
 
 export class ApiRequestError extends Error {
   readonly status: number;
@@ -29,6 +30,24 @@ export interface ApiRequest<T> {
   query?: Record<string, string | number | undefined>;
 }
 
+/** The API's error code from a body, for the trace; anything unreadable has none. */
+function errorCode(text: string): string | undefined {
+  try {
+    const parsed = apiErrorSchema.safeParse(JSON.parse(text));
+    return parsed.success ? parsed.data.error : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** A 503 that only means the database is still resuming, or a gateway that gave up on it. */
+export function isWaking(error: unknown): boolean {
+  return (
+    error instanceof ApiRequestError &&
+    (error.code === 'waking' || error.status === 503 || error.status === 504)
+  );
+}
+
 export type TokenSource = () => Promise<string | null>;
 
 /**
@@ -45,17 +64,31 @@ export function createApiClient(getToken: TokenSource, base = config.apiBase) {
       if (value !== undefined) url.searchParams.set(key, String(value));
     }
     const token = await getToken();
-    const response = await fetch(url, {
-      method,
-      headers: {
-        accept: 'application/json',
-        ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
-        ...(token ? { authorization: `Bearer ${token}` } : {}),
-      },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-    });
-    if (response.status === 204) return schema.parse(undefined);
+    // Every request is reported to lib/trace.ts as it leaves and as it returns, so the
+    // gatehouse can say where the time went.
+    const traced = beginRequest(method, url.pathname);
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        method,
+        headers: {
+          accept: 'application/json',
+          ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+        },
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+      });
+    } catch (error) {
+      endRequest(traced, { status: 0 });
+      throw error;
+    }
+    const server = parseServerTiming(response.headers.get('server-timing'));
+    if (response.status === 204) {
+      endRequest(traced, { status: 204, server });
+      return schema.parse(undefined);
+    }
     const text = await response.text();
+    endRequest(traced, { status: response.status, code: errorCode(text), server });
     let data: unknown = undefined;
     try {
       data = text ? JSON.parse(text) : undefined;

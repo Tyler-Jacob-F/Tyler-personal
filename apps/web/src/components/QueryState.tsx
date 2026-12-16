@@ -1,8 +1,14 @@
 import { Alert } from '@/components/Alert';
 import type { QueryLike } from '@/lib/queries';
+import { useWaiting } from '@/lib/trace';
 
-/** The one quiet line every screen shows while its queries run. */
+/**
+ * The one quiet line every screen shows while its queries run. It also tells lib/trace.ts
+ * that a screen is waiting; when one has waited long enough, the gatehouse opens over it
+ * (components/GatehouseHost.tsx).
+ */
 export function Loading() {
+  useWaiting();
   return <p className="text-sm text-muted">Loading…</p>;
 }
 

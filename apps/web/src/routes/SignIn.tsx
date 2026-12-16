@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Navigate, useLocation } from 'react-router';
+import { Link, Navigate, useLocation } from 'react-router';
 import { z } from 'zod';
 import { type AuthClient, AuthError, type Challenge } from '@/auth/gateway';
 import { useAuth } from '@/auth/useAuth';
@@ -10,6 +10,8 @@ import { Button } from '@/components/ui/button';
 import { Form } from '@/components/ui/form';
 import { FormRow } from '@/components/ui/form-row';
 import { Input } from '@/components/ui/input';
+import { GATEHOUSE_PATH } from '@/lib/gatehouse';
+import { CHROME } from '@/lib/gatehouse-world';
 
 const emailSchema = z.object({ email: z.email('Enter the email address on the allowlist.') });
 const codeSchema = z.object({ code: z.string().regex(/^\d{6}$/, 'The code is six digits.') });
@@ -142,6 +144,14 @@ export function SignIn({ client = 'web' }: { client?: AuthClient }) {
           </form>
         </Form>
       )}
+
+      <p className="mt-10 text-sm text-muted">
+        {CHROME.signInLead}{' '}
+        <Link to={GATEHOUSE_PATH} className="underline underline-offset-2 hover:text-text">
+          {CHROME.signInLink}
+        </Link>
+        .
+      </p>
     </main>
   );
 }

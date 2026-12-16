@@ -72,7 +72,8 @@ and only there.
   reading column). Italic for headnotes and asides.
 - **UI:** Source Sans 3, 14–15px. `font-variant-numeric: tabular-nums` on every time,
   date and quantity.
-- **Mono:** Source Code Pro, in diffs only.
+- **Mono:** Source Code Pro, in diffs and in the gatehouse (its prompt and every real
+  figure).
 - **Eyebrows and section labels:** Source Sans 3, 12px, 600, uppercase,
   `letter-spacing: 0.14em`, `muted`.
 - **Page titles:** Literata 30–36px, weight 500, `text-strong`, `letter-spacing: -0.01em`.
@@ -169,6 +170,61 @@ a quote from anywhere. Agents may add to either collection with `write:verses` o
 Never: counts or badges, an inbox, news, streaks, Ishar operational data, the resume,
 progress bars, red, a greeting by name, more than one accented element, urgency, a
 "another" button.
+
+## The gatehouse
+
+Decided Dec 16, 2026, at Tyler's word: "nothing decorative" is loosened for things that
+live in their own container, as the Wheel already did (`docs/phases/04-group.md`). The
+group liked the Wheel; this is also the public face, and it should look like the person
+who built it.
+
+The database sleeps, so a cold page waits fifteen seconds or more. That wait is the
+**gatehouse**: a small MUD, one room so far. The room is the thing; the house waking is
+heard from it.
+
+- **When.** Any `Loading` that has been on screen for 1.5 seconds opens it, full-screen,
+  over the page. A warm load never sees it. The page loads underneath the whole time.
+- **The title.** It opens on a title screen, as a MUD greets a connection, so nobody
+  mistakes it for the site: a keep drawn in block and shade characters with an accent
+  pennant, "Loading your page" with the seconds counting and a light passing along a bar
+  (it says working, not how far), one sentence on why it is slow, and the invitation to
+  play meanwhile. Enter, or the one button, goes on to the room. The tower's window is
+  dark until the page is ready. The overlay's heading says "Loading your page" for as
+  long as it is.
+- **A MUD's manners.** A room prints as name, description, `[Exits: ...]`. Walking into a
+  room clears the screen. `say`, `look`, `examine`, the compass, `who`. A phone taps
+  commands as chips; a puzzle's next step becomes a chip only once the player has examined
+  what it is done to, so nobody has to type.
+- **The gate.** The gatehouse has one exit, west, and it is shut: a wall of granite where a
+  gate should be, engraved with a peach tree and "Ede, amice, et intra." `take peach`
+  plucks the fruit out of the stone and `eat peach` opens the way. Solved once, it stays
+  open in that browser.
+- **Under construction.** Past the open gate nothing is written yet, and any way on says
+  so in one line: more rooms are forthcoming. Rooms and puzzles are data in
+  `lib/gatehouse-world.ts` (`ROOMS`, an exit in place of `UNBUILT`, `TRIGGERS`); they are
+  added there, not in the engine.
+- **The house waking** is ambient, the way a MUD echoes weather to a zone: one italic line
+  at a time, and a bell when the page is ready. The prompt carries the vitals as a MUD's
+  does: `<4.5 s · waking, probably>`, in the accent, then `<page ready>`.
+- **What it says is true.** Every figure is measured: the API reports handler, database
+  and resume time in a `Server-Timing` header and the browser times the rest
+  (`lib/trace.ts`). Where it can only infer, it says "probably". `trace` prints the last
+  slow request station by station: Browser, CloudFront · API Gateway, Lambda, Aurora.
+- **Leaving.** Untouched, it closes itself a beat after the page is ready. Touched, it
+  stays until "leave", "Go in" or Escape. "Skip" puts it away for the rest of the wait.
+- **The way in, from any ring.** `/gatehouse` is the same game, open to anyone, with no
+  session and no request. One quiet line, "The gatehouse", stands at the foot of every
+  page in The Keep's shell and the group's, and on the group's landing; the sign-in page
+  links to it; a backtick outside a field opens it. It is not a nav place.
+- **Type.** The transcript is Literata at the reading size; the prompt, the exits line,
+  what was typed and the figures are mono. The only picture is the title's tower, and it
+  is text. No sound. The only movement is the title's bar, which reduced motion stills.
+- **The words** are in `lib/gatehouse-world.ts` and are Tyler's to rewrite; the engine and
+  the components hold none.
+
+Never: a figure that was not measured, a progress bar that pretends to know, a delay added
+for effect before a warm page, a chip that solves a puzzle, anything of the gatehouse's
+styling on a page.
 
 ## Screens
 
