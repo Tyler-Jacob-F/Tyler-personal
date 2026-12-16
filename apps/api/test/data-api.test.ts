@@ -107,3 +107,22 @@ describe('createDataApiClient', () => {
     expect(calls).toBe(2);
   });
 });
+
+describe('the request clock', () => {
+  it('reports how long a call waited on a resuming cluster, and nothing when it did not wait', async () => {
+    const waits: number[] = [];
+    const onResumed = (ms: number) => waits.push(ms);
+    await withResumeRetry(async () => 'ok', { sleep: async () => {}, onResumed });
+    expect(waits).toEqual([]);
+    let calls = 0;
+    await withResumeRetry(
+      async () => {
+        calls += 1;
+        if (calls === 1) throw new NamedError('DatabaseResumingException');
+      },
+      { sleep: () => new Promise((resolve) => setTimeout(resolve, 15)), delayMs: 15, onResumed },
+    );
+    expect(waits).toHaveLength(1);
+    expect(waits[0]).toBeGreaterThanOrEqual(10);
+  });
+});

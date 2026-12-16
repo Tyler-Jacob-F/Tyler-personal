@@ -7,6 +7,7 @@ import {
   type RDSDataClientConfig,
   RollbackTransactionCommand,
 } from '@aws-sdk/client-rds-data';
+import { recordDb, recordWake } from './timing.js';
 
 export interface DataApiTarget {
   resourceArn: string;
@@ -25,7 +26,7 @@ export function dataApiTargetFromEnv(env: NodeJS.ProcessEnv = process.env): Data
   return { resourceArn, secretArn, database };
 }
 
-function isResuming(error: unknown): boolean {
+export function isResuming(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
   const { name, message } = error as { name?: string; message?: string };
   if (name === 'DatabaseResumingException') return true;
@@ -41,6 +42,8 @@ export interface ResumeRetryOptions {
   maxWaitMs?: number;
   delayMs?: number;
   sleep?: (ms: number) => Promise<void>;
+  /** Told how long the call waited, once a call that found the cluster resuming gets through. */
+  onResumed?: (waitedMs: number) => void;
 }
 
 /** Inside a Lambda: fail before the function's 30 s timeout so the client sees a clean 5xx. */
@@ -54,14 +57,18 @@ export const MIGRATION_RESUME_RETRY: ResumeRetryOptions = { maxWaitMs: 240_000, 
  */
 export async function withResumeRetry<T>(
   fn: () => Promise<T>,
-  { maxWaitMs = 45_000, delayMs = 2_000, sleep = defaultSleep }: ResumeRetryOptions = {},
+  { maxWaitMs = 45_000, delayMs = 2_000, sleep = defaultSleep, onResumed }: ResumeRetryOptions = {},
 ): Promise<T> {
   const started = Date.now();
+  let waited = false;
   for (;;) {
     try {
-      return await fn();
+      const result = await fn();
+      if (waited) onResumed?.(Date.now() - started);
+      return result;
     } catch (error) {
       if (!isResuming(error) || Date.now() - started + delayMs > maxWaitMs) throw error;
+      waited = true;
       await sleep(delayMs);
     }
   }
@@ -72,16 +79,25 @@ const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(r
 /**
  * An RDSDataClient that waits out a resuming cluster. A middleware at the initialize step
  * wraps every command, so Drizzle's Data API driver and the migration runner both get it.
+ * The same middleware keeps the request's clock (lib/timing.ts): how long each command
+ * took, and how much of that was a resume.
  */
 export function createDataApiClient(
   config: RDSDataClientConfig = {},
   retry: ResumeRetryOptions = {},
 ): RDSDataClient {
   const client = new RDSDataClient(config);
-  client.middlewareStack.add((next) => (args) => withResumeRetry(() => next(args), retry), {
-    step: 'initialize',
-    name: 'waitForResumingCluster',
-  });
+  client.middlewareStack.add(
+    (next) => async (args) => {
+      const started = Date.now();
+      try {
+        return await withResumeRetry(() => next(args), { onResumed: recordWake, ...retry });
+      } finally {
+        recordDb(Date.now() - started);
+      }
+    },
+    { step: 'initialize', name: 'waitForResumingCluster' },
+  );
   return client;
 }
 

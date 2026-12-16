@@ -1,6 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { RequireAuth } from '@/auth/RequireAuth';
 import { AppShell } from '@/components/AppShell';
+import { GatehouseHost } from '@/components/GatehouseHost';
+import { GATEHOUSE_PATH } from '@/lib/gatehouse';
 import { ActivityPage } from '@/routes/admin/ActivityPage';
 import { TokensPage } from '@/routes/admin/TokensPage';
 import { CommonplacePage } from '@/routes/commonplace/CommonplacePage';
@@ -9,6 +11,7 @@ import { VerseEditor } from '@/routes/commonplace/VerseEditor';
 import { GroupFrame, GroupGate } from '@/group/GroupGate';
 import { CalendarPage } from '@/routes/group/CalendarPage';
 import { ClaimPage } from '@/routes/group/ClaimPage';
+import { GatehousePage } from '@/routes/gatehouse/GatehousePage';
 import { EventEdit, GuideEdit, LiturgyEdit, MemberEdit, SignupEdit } from '@/routes/group/edit';
 import { GroupHome } from '@/routes/group/GroupHome';
 import { GroupLanding } from '@/routes/group/GroupLanding';
@@ -29,11 +32,23 @@ import { StackPage } from '@/routes/stack/StackPage';
  * Route table. Screens are added under the shell as phases bring them. The group slice sits
  * behind its own gate (docs/phases/04-group.md): a signed-in admin sees it inside the shell,
  * a co-lead and every device in the group's own chrome, and the link landing needs nothing.
+ * The gatehouse sits above all of it: the overlay that opens over a slow load, and its own
+ * page, which needs no session (docs/DESIGN-VALUES.md "The gatehouse").
  */
 export function App() {
   return (
+    <>
+      <GatehouseHost />
+      <AppRoutes />
+    </>
+  );
+}
+
+function AppRoutes() {
+  return (
     <Routes>
       <Route path="/sign-in" element={<SignIn />} />
+      <Route path={GATEHOUSE_PATH} element={<GatehousePage />} />
       <Route path="/group/sign-in" element={<SignIn client="group" />} />
       <Route path="/g/:token" element={<GroupLanding />} />
       <Route element={<GroupGate />}>

@@ -14,6 +14,7 @@ import { KeepMark } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { GroupContext, type GroupContextValue, type GroupViewer, useGroup } from '@/group/context';
 import { device } from '@/group/device';
+import { retryWhileWaking, wakeRetryDelay } from '@/lib/query';
 import { GroupShell } from '@/group/GroupShell';
 
 /**
@@ -81,7 +82,13 @@ function DeviceGroup({ token, onLost }: { token: string; onLost(): void }) {
       }
     };
   }, [token, onLost]);
-  const me = useQuery({ queryKey: groupKeys.me(), queryFn: () => fetchGroupMe(api), retry: false });
+  // No retry for a refusal (a gone device should be told at once); a waking database is not one.
+  const me = useQuery({
+    queryKey: groupKeys.me(),
+    queryFn: () => fetchGroupMe(api),
+    retry: retryWhileWaking,
+    retryDelay: wakeRetryDelay,
+  });
   if (me.isPending) return <Loading />;
   if (me.isError) {
     return deviceGone(me.error) ? (

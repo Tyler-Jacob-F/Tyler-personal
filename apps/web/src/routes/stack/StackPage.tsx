@@ -1,6 +1,8 @@
 import { type ReactNode, useMemo, useState } from 'react';
+import { Link } from 'react-router';
 import { AdminNav } from '@/components/AdminNav';
 import { Button } from '@/components/ui/button';
+import { GATEHOUSE_PATH } from '@/lib/gatehouse';
 import { cn } from '@/lib/utils';
 import { NODES, TRACES } from '@/routes/stack/data';
 import { Diagram } from '@/routes/stack/Diagram';
@@ -51,7 +53,11 @@ export function StackPage() {
         <p className="mt-2 max-w-prose text-muted">
           Five CloudFormation stacks, one domain, two doors (people and agents), nothing always on
           except a database that sleeps. Click any box to learn what it is and why it is there, or
-          trace a request to watch it move.
+          trace a request to watch it move. For a live one, knock at{' '}
+          <Link to={GATEHOUSE_PATH} className="underline underline-offset-2 hover:text-text">
+            the gatehouse
+          </Link>
+          .
         </p>
       </div>
 

@@ -72,7 +72,8 @@ and only there.
   reading column). Italic for headnotes and asides.
 - **UI:** Source Sans 3, 14–15px. `font-variant-numeric: tabular-nums` on every time,
   date and quantity.
-- **Mono:** Source Code Pro, in diffs only.
+- **Mono:** Source Code Pro, in diffs and in the gatehouse (its prompt and every real
+  figure).
 - **Eyebrows and section labels:** Source Sans 3, 12px, 600, uppercase,
   `letter-spacing: 0.14em`, `muted`.
 - **Page titles:** Literata 30–36px, weight 500, `text-strong`, `letter-spacing: -0.01em`.
@@ -169,6 +170,43 @@ a quote from anywhere. Agents may add to either collection with `write:verses` o
 Never: counts or badges, an inbox, news, streaks, Ishar operational data, the resume,
 progress bars, red, a greeting by name, more than one accented element, urgency, a
 "another" button.
+
+## The gatehouse
+
+Decided Dec 16, 2026, at Tyler's word: "nothing decorative" is loosened for things that
+live in their own container, as the Wheel already did (`docs/phases/04-group.md`). The
+group liked the Wheel; this is also the public face, and it should look like the person
+who built it.
+
+The database sleeps, so a cold page waits fifteen seconds or more. That wait is the
+**gatehouse**: a room in a MUD, with the request's live trace over it.
+
+- **When.** Any `Loading` that has been on screen for 1.5 seconds opens it, full-screen,
+  over the page. A warm load never sees it. The page loads underneath the whole time.
+- **What it says is true.** The narration is the request's real progress and every figure
+  is measured: the API reports handler, database and resume time in a `Server-Timing`
+  header, the browser times the rest (`lib/trace.ts`). Where the screen can only infer
+  (a request still in flight is _probably_ waiting on the database) it says "probably".
+  The portcullis is down exactly while a page is waiting.
+- **The trace.** Four stations on a hairline: Browser, CloudFront · API Gateway, Lambda,
+  Aurora, each with its room and its figure. The station in question is the overlay's one
+  accent while it waits; when the page is ready the accent moves to "Go in".
+- **The room.** A parser and seven rooms mapped to the site's places (kitchen is Recipes,
+  scriptorium the commonplace book, hall the group, battlements the Stack page, and the
+  database in the undercroft). A phone taps commands as chips; nobody has to type.
+- **Leaving.** Untouched, it closes itself a beat after the page is ready. Touched, it
+  stays until "leave", "Go in" or Escape. "Skip" puts it away for the rest of the wait.
+- **Elsewhere.** `/gatehouse` is the same room with the gate up, open to anyone, with no
+  session. A backtick outside a field opens it; the sign-in page and the Stack page link
+  to it. There, `knock` sends a real request and prints its trace. It is not a nav place.
+- **Type.** The transcript is Literata at the reading size; the prompt
+  and the figures are mono. No pixel art, no sound, no animation beyond the active
+  station's pulse, which reduced motion removes.
+- **The words** are in `lib/gatehouse-world.ts` and are Tyler's to rewrite; the engine
+  holds none.
+
+Never: a figure that was not measured, a progress bar that pretends to know, a delay added
+for effect before a warm page, anything of the gatehouse's styling on a page.
 
 ## Screens
 
