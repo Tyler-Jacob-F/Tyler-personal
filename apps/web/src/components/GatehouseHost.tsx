@@ -4,7 +4,6 @@ import { Gatehouse } from '@/components/Gatehouse';
 import { Button } from '@/components/ui/button';
 import { COMMAND_ID, GATEHOUSE_PATH } from '@/lib/gatehouse';
 import { close, dismiss, touch, useEpisode, watchEpisodes } from '@/lib/gatehouse-episode';
-import { greet } from '@/lib/gatehouse-session';
 import { CHROME, TITLE } from '@/lib/gatehouse-world';
 
 /**
@@ -54,11 +53,6 @@ export function GatehouseHost() {
       tabIndex={-1}
       onKeyDown={(event) => {
         if (event.key === 'Escape') dismiss();
-        // Enter at the overlay itself is Enter on the title screen.
-        else if (event.target === event.currentTarget && event.key === 'Enter') {
-          touch();
-          greet();
-        }
         // A letter typed at the overlay itself goes to the prompt.
         else if (event.target === event.currentTarget && event.key.length === 1) {
           document.getElementById(COMMAND_ID)?.focus();

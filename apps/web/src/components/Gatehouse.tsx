@@ -85,6 +85,9 @@ export function Gatehouse({
     setValue(past[next] ?? '');
   };
 
+  // Started from the keyboard, the prompt takes the focus; a tap leaves the keyboard down.
+  const [typing, setTyping] = useState(false);
+
   if (!session.greeted) {
     return (
       <Title
@@ -92,7 +95,8 @@ export function Gatehouse({
         loading={facts.loading}
         ready={ready}
         elapsedMs={facts.elapsedMs}
-        onStart={() => {
+        onStart={(byKey) => {
+          setTyping(byKey);
           onTouch?.();
           greet();
         }}
@@ -146,6 +150,7 @@ export function Gatehouse({
             setValue(event.target.value);
           }}
           onKeyDown={recall}
+          autoFocus={typing}
           placeholder={CHROME.commandPlaceholder}
           autoCapitalize="none"
           autoComplete="off"
@@ -203,7 +208,8 @@ function Title({
   loading: boolean;
   ready: boolean;
   elapsedMs: number;
-  onStart: () => void;
+  /** `byKey` when Enter started it, not the button. */
+  onStart: (byKey: boolean) => void;
   className?: string;
 }) {
   const waiting = loading || ready;
@@ -213,6 +219,19 @@ function Title({
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
+  // Enter starts the game wherever the focus is, so the hint under the button is true on
+  // the overlay and on the page alike. A focused button or link keeps its own Enter.
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Enter' || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      if (target?.closest('button, a, input, textarea, select')) return;
+      event.preventDefault();
+      onStart(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onStart]);
   // The window is lit when the page is ready, and on a visit when nothing is loading.
   const lit = !loading;
   return (
@@ -250,7 +269,7 @@ function Title({
         {waiting ? TITLE.welcome : TITLE.visiting}
       </p>
 
-      <Button autoFocus className="mt-6" onClick={onStart}>
+      <Button className="mt-6" onClick={() => onStart(false)}>
         {TITLE.start}
       </Button>
       <p className="mt-2 text-xs text-muted">{TITLE.hint}</p>
