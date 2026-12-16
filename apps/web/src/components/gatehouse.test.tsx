@@ -199,6 +199,14 @@ describe('/gatehouse', () => {
     expect(screen.getByRole('log')).toHaveTextContent('[Exits: west]');
   });
 
+  it('starts on Enter wherever the focus is, as the title says it will', () => {
+    page();
+    expect(screen.getByText(TITLE.hint)).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: 'Enter' });
+    expect(screen.getByRole('log')).toHaveTextContent(ROOMS.gatehouse.name);
+    expect(screen.getByLabelText('Command')).toHaveFocus();
+  });
+
   it('is open to someone with no session, and "leave" goes back to the site', async () => {
     const user = userEvent.setup();
     play({ signedIn: false });
