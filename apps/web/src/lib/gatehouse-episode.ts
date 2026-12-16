@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { describe, factsFrom, type Line } from '@/lib/gatehouse';
-import { getSession, print } from '@/lib/gatehouse-session';
+import { getSession, greet, print } from '@/lib/gatehouse-session';
 import { NARRATION } from '@/lib/gatehouse-world';
 import { formatMs, getTrace, type RequestTrace, subscribeTrace } from '@/lib/trace';
 
@@ -72,11 +72,14 @@ function answered(): RequestTrace[] {
 }
 
 /**
- * The gatehouse comes up where the player last stood. The room is printed if nothing is on
- * screen yet, then the first word that the house is asleep.
+ * The gatehouse comes up on its title screen, with the player where they last stood behind
+ * it. The room is printed if nothing is on screen yet, then the first word that the house
+ * is asleep.
  */
 function open() {
   clear('open');
+  // Every wait begins on the title screen, which says plainly that a page is loading.
+  greet(false);
   const state = getTrace();
   const session = getSession();
   const lines: Line[] =

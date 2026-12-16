@@ -11,7 +11,7 @@ import {
   SETTLE_MS,
 } from '@/lib/gatehouse-episode';
 import { FLAGS_KEY, resetSession } from '@/lib/gatehouse-session';
-import { GATE_OPEN, NARRATION, ROOMS, TRIGGERS } from '@/lib/gatehouse-world';
+import { GATE_OPEN, NARRATION, ROOMS, TITLE, TRIGGERS } from '@/lib/gatehouse-world';
 import { beginRequest, endRequest, resetTrace } from '@/lib/trace';
 import { GatehousePage } from '@/routes/gatehouse/GatehousePage';
 import { act, fireEvent, render, screen, userEvent, within } from '@/test/render';
@@ -29,6 +29,9 @@ function begin({ open = false } = {}) {
   enableEpisodes(true);
 }
 beforeEach(() => begin());
+
+/** Past the title screen. */
+const start = () => fireEvent.click(screen.getByRole('button', { name: TITLE.start }));
 
 /** A screen that waits while `waiting` is true, under the host, as App mounts them. */
 function Screen({ waiting }: { waiting: boolean }) {
@@ -58,7 +61,15 @@ describe('the loading screen', () => {
     const { rerender } = render(<Screen waiting />);
     const id = beginRequest('GET', '/api/documents');
     pass(OPEN_AFTER_MS);
-    const dialog = screen.getByRole('dialog', { name: 'The gatehouse' });
+    // First the title: plainly a loading screen, with the tower and the invitation.
+    const dialog = screen.getByRole('dialog', { name: TITLE.loading });
+    expect(within(dialog).getByRole('img', { name: TITLE.artLabel })).toBeInTheDocument();
+    expect(within(dialog).getByRole('status')).toHaveTextContent(`${TITLE.loading} · 1.5 s`);
+    expect(dialog).toHaveTextContent(TITLE.why);
+    expect(dialog).toHaveTextContent(TITLE.welcome);
+    expect(within(dialog).queryByRole('log')).toBeNull();
+
+    fireEvent.keyDown(dialog, { key: 'Enter' });
     const log = within(dialog).getByRole('log');
     expect(log).toHaveTextContent(ROOMS.gatehouse.name);
     expect(log).toHaveTextContent('[Exits: north (closed)]');
@@ -80,8 +91,21 @@ describe('the loading screen', () => {
     expect(within(dialog).getByRole('status', { name: 'Prompt' })).toHaveTextContent(
       '<page ready>',
     );
-    expect(within(dialog).getByRole('button', { name: 'Go in' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: TITLE.ready })).toBe(dialog);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Go in' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('The page')).toBeInTheDocument();
+  });
 
+  it('left on its title, lights the window and gets out of the way when the page lands', () => {
+    const { rerender } = render(<Screen waiting />);
+    pass(OPEN_AFTER_MS);
+    const tower = screen.getByRole('img', { name: TITLE.artLabel });
+    expect(tower.querySelector('[data-window]')).toBeNull();
+    rerender(<Screen waiting={false} />);
+    pass(SETTLE_MS);
+    expect(screen.getByRole('status')).toHaveTextContent(TITLE.ready);
+    expect(tower.querySelector('[data-window="lit"]')).not.toBeNull();
     pass(CLOSE_AFTER_MS);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByText('The page')).toBeInTheDocument();
@@ -91,6 +115,7 @@ describe('the loading screen', () => {
     render(<Screen waiting />);
     const first = beginRequest('GET', '/api/me');
     pass(OPEN_AFTER_MS);
+    start();
     act(() => endRequest(first, { status: 503, code: 'waking' }));
     expect(screen.getByRole('log')).toHaveTextContent(NARRATION.stillWaking);
   });
@@ -100,6 +125,7 @@ describe('the loading screen', () => {
     const { rerender } = render(<Screen waiting />);
     const id = beginRequest('GET', '/api/documents');
     pass(OPEN_AFTER_MS);
+    start();
     fireEvent.click(screen.getByRole('button', { name: 'take lantern' }));
     act(() =>
       endRequest(id, { status: 200, server: { fn: 900, db: 800, wake: 700, cold: false } }),
@@ -143,10 +169,18 @@ describe('/gatehouse', () => {
       </Routes>,
       { route: GATEHOUSE_PATH, auth },
     );
+  /** The page, past its title screen. */
+  const play = (auth?: { signedIn: boolean }) => {
+    const view = page(auth);
+    expect(screen.getByText(TITLE.visiting)).toBeInTheDocument();
+    expect(screen.queryByRole('status')).toBeNull();
+    start();
+    return view;
+  };
 
   it('keeps the gate shut until the word is said, and remembers that it was', async () => {
     const user = userEvent.setup();
-    const view = page();
+    const view = play();
     const log = screen.getByRole('log');
     const prompt = screen.getByLabelText('Command');
     expect(log).toHaveTextContent('[Exits: north (closed)]');
@@ -168,7 +202,7 @@ describe('/gatehouse', () => {
     // A new visit starts at the gate again, and finds it open.
     view.unmount();
     resetSession();
-    page();
+    play();
     expect(screen.getByRole('log')).toHaveTextContent('[Exits: north]');
   });
 
@@ -179,7 +213,7 @@ describe('/gatehouse', () => {
       ),
     );
     const user = userEvent.setup();
-    page();
+    play();
     await user.click(screen.getByRole('button', { name: 'knock' }));
     expect(await screen.findByText(NARRATION.known)).toBeInTheDocument();
     expect(screen.getByRole('log')).toHaveTextContent(/GET \/api\/me · 200 in \d+ ms · network/);
@@ -192,7 +226,7 @@ describe('/gatehouse', () => {
       http.get('/api/me', () => new HttpResponse('{"message":"Unauthorized"}', { status: 401 })),
     );
     const user = userEvent.setup();
-    page({ signedIn: false });
+    play({ signedIn: false });
     await user.click(screen.getByRole('button', { name: 'knock' }));
     expect(await screen.findByText(NARRATION.unknown)).toBeInTheDocument();
     expect(screen.getByRole('log')).toHaveTextContent('answered before any function ran');
@@ -201,7 +235,7 @@ describe('/gatehouse', () => {
   it('walks through a door into the site', async () => {
     begin({ open: true });
     const user = userEvent.setup();
-    page();
+    play();
     const prompt = screen.getByLabelText('Command');
     await user.type(prompt, 'n{Enter}e{Enter}enter{Enter}');
     expect(await screen.findByText('Recipes')).toBeInTheDocument();

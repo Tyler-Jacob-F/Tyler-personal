@@ -14,6 +14,8 @@ export interface PrintedLine extends Line {
 export interface Session {
   game: Game;
   lines: PrintedLine[];
+  /** The player has gone past the title screen. */
+  greeted: boolean;
 }
 
 const KEPT = 200;
@@ -37,7 +39,7 @@ function remember(flags: string[]) {
   }
 }
 
-const fresh = (): Session => ({ game: startGame(remembered()), lines: [] });
+const fresh = (): Session => ({ game: startGame(remembered()), lines: [], greeted: false });
 
 let session = fresh();
 let nextId = 1;
@@ -68,7 +70,12 @@ export function print(lines: Line[], game: Game = session.game, clear = false) {
   if (lines.length === 0 && game === session.game && !clear) return;
   const printed = lines.map((line) => ({ ...line, id: nextId++ }));
   if (game.flags !== session.game.flags) remember(game.flags);
-  set({ game, lines: [...(clear ? [] : session.lines), ...printed].slice(-KEPT) });
+  set({ ...session, game, lines: [...(clear ? [] : session.lines), ...printed].slice(-KEPT) });
+}
+
+/** Past the title screen and into the room; or back to the title, when a new wait begins. */
+export function greet(greeted = true) {
+  if (session.greeted !== greeted) set({ ...session, greeted });
 }
 
 /**

@@ -4,11 +4,12 @@ import { z } from 'zod';
 import { type ApiFetch, createApiClient, type TokenSource } from '@/api/client';
 import { useApi } from '@/api/context';
 import { useAuth } from '@/auth/useAuth';
+import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { device } from '@/group/device';
 import { COMMAND_ID, describe, factsFrom, type Line, suggestions } from '@/lib/gatehouse';
-import { print, run, useSession } from '@/lib/gatehouse-session';
-import { NARRATION } from '@/lib/gatehouse-world';
+import { greet, print, run, useSession } from '@/lib/gatehouse-session';
+import { NARRATION, TITLE } from '@/lib/gatehouse-world';
 import { formatMs, getTrace, summarize, useTrace } from '@/lib/trace';
 import { cn } from '@/lib/utils';
 
@@ -99,6 +100,21 @@ export function Gatehouse({
     setValue(past[next] ?? '');
   };
 
+  if (!session.greeted) {
+    return (
+      <Title
+        className={className}
+        loading={facts.loading}
+        ready={ready}
+        elapsedMs={facts.elapsedMs}
+        onStart={() => {
+          onTouch?.();
+          greet();
+        }}
+      />
+    );
+  }
+
   return (
     <div className={cn('flex min-h-0 flex-col', className)}>
       <div
@@ -184,6 +200,105 @@ async function knock(api: ApiFetch, getToken: TokenSource) {
     { kind: 'text', text: line },
     { kind: 'note', text: summarize(request) },
   ]);
+}
+
+/**
+ * One run of the tower. A blank is drawn as an unseen block, not a space, so that every
+ * cell comes from the same font whichever one the device falls back to for block
+ * characters, and the rows stay in line.
+ */
+function ArtRun({ run, lit }: { run: string; lit: boolean }) {
+  if (run.startsWith(' ')) return <span className="opacity-0">{'░'.repeat(run.length)}</span>;
+  if (run.startsWith('F')) return <span className="text-accent">{'▀'.repeat(run.length)}</span>;
+  if (run === '#') {
+    return lit ? (
+      <span className="text-accent" data-window="lit">
+        █
+      </span>
+    ) : (
+      <span className="opacity-0">░</span>
+    );
+  }
+  return <>{run}</>;
+}
+
+const BAR = 16;
+const GLOW = ['▒', '▓', '█', '▓', '▒'];
+
+/** A light passing along a bar: it says "working" without pretending to know how far. */
+function bar(elapsedMs: number): string {
+  const at = Math.floor(elapsedMs / 250) % (BAR + GLOW.length);
+  return Array.from({ length: BAR }, (_, i) => GLOW[i - at + GLOW.length] ?? '░').join('');
+}
+
+/**
+ * The title screen, as a MUD greets a connection (docs/DESIGN-VALUES.md "The gatehouse"):
+ * the tower, a plain statement that a page is loading and why it is slow, and the
+ * invitation to play meanwhile. The window in the tower is dark until the page is ready.
+ */
+function Title({
+  loading,
+  ready,
+  elapsedMs,
+  onStart,
+  className,
+}: {
+  loading: boolean;
+  ready: boolean;
+  elapsedMs: number;
+  onStart: () => void;
+  className?: string;
+}) {
+  const waiting = loading || ready;
+  // Reduced motion: the bar stands still and the seconds do the telling.
+  const [still] = useState(
+    () =>
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
+  // The window is lit when the page is ready, and on a visit when nothing is loading.
+  const lit = !loading;
+  return (
+    <div
+      className={cn('flex min-h-0 flex-col items-center overflow-y-auto text-center', className)}
+    >
+      <pre
+        role="img"
+        aria-label={TITLE.artLabel}
+        className="mt-2 text-left font-mono text-base leading-none text-text-strong sm:text-lg sm:leading-none"
+      >
+        {TITLE.art.map((row, i) => (
+          <span key={i} className="block">
+            {row.split(/( +|F+|#)/).map((run, j) => (
+              <ArtRun key={j} run={run} lit={lit} />
+            ))}
+          </span>
+        ))}
+      </pre>
+      <p className="mt-5 font-serif text-3xl font-medium text-text-strong">{TITLE.name}</p>
+
+      {waiting && (
+        <div role="status" className="mt-5">
+          <p className="eyebrow">
+            {ready ? TITLE.ready : `${TITLE.loading} · `}
+            {!ready && <span className="tabular-nums">{formatMs(elapsedMs)}</span>}
+          </p>
+          <p aria-hidden="true" className="mt-2 font-mono text-sm text-text-strong">
+            [{ready ? '█'.repeat(BAR) : still ? '░'.repeat(BAR) : bar(elapsedMs)}]
+          </p>
+        </div>
+      )}
+      <p className="mt-4 max-w-md text-[15px] leading-relaxed text-muted">
+        {waiting && !ready && <>{TITLE.why} </>}
+        {waiting ? TITLE.welcome : TITLE.visiting}
+      </p>
+
+      <Button autoFocus className="mt-6" onClick={onStart}>
+        {TITLE.start}
+      </Button>
+      <p className="mt-2 text-xs text-muted">{TITLE.hint}</p>
+    </div>
+  );
 }
 
 const fill = (template: string, values: Record<string, string>) =>

@@ -185,6 +185,13 @@ thing, and the house waking is heard from it.
 
 - **When.** Any `Loading` that has been on screen for 1.5 seconds opens it, full-screen,
   over the page. A warm load never sees it. The page loads underneath the whole time.
+- **The title.** It opens on a title screen, as a MUD greets a connection, so nobody
+  mistakes it for the site: a keep drawn in block and shade characters with an accent
+  pennant, "Loading your page" with the seconds counting and a light passing along a bar
+  (it says working, not how far), one sentence on why it is slow, and the invitation to
+  play meanwhile. Enter, or the one button, goes on to the room. The tower's window is
+  dark until the page is ready. The overlay's heading says "Loading your page" for as
+  long as it is, in every room.
 - **A MUD's manners.** A room prints as name, description, `[Exits: ...]`, then what is
   lying about. Walking into a room clears the screen. `say`, `look`, `examine`, the
   compass, `take`, `inventory`, `who`. A phone taps commands as chips, which never give
@@ -210,7 +217,8 @@ thing, and the house waking is heard from it.
   backtick outside a field opens it; the sign-in page and the Stack page link to it.
   There, `knock` sends a real request and prints its trace. It is not a nav place.
 - **Type.** The transcript is Literata at the reading size; the prompt, the exits line,
-  what was typed and the figures are mono. No pixel art, no sound, no animation.
+  what was typed and the figures are mono. The only picture is the title's tower, and it
+  is text. No sound. The only movement is the title's bar, which reduced motion stills.
 - **The words** are in `lib/gatehouse-world.ts` and are Tyler's to rewrite; the engine
   holds none.
 

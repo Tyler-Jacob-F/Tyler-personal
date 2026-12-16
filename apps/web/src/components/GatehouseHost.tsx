@@ -4,13 +4,15 @@ import { Gatehouse } from '@/components/Gatehouse';
 import { Button } from '@/components/ui/button';
 import { COMMAND_ID, GATEHOUSE_PATH } from '@/lib/gatehouse';
 import { close, dismiss, touch, useEpisode, watchEpisodes } from '@/lib/gatehouse-episode';
+import { greet } from '@/lib/gatehouse-session';
+import { TITLE } from '@/lib/gatehouse-world';
 
 /**
  * The loading screen (docs/DESIGN-VALUES.md "The gatehouse"). Mounted once, above every
  * route. When any `Loading` has been on screen for a second and a half it opens the
  * gatehouse over the page, like the Wheel: everything loud lives in this overlay and
- * nothing of it leaks into a page. It is a room to play in; the house waking is heard from
- * it, a line at a time, and a bell rings when the page is ready.
+ * nothing of it leaks into a page. It opens on a title screen that says a page is loading;
+ * past that it is a room to play in, with the house heard waking a line at a time.
  * A player who has not touched anything is let through after a beat; one who has stays
  * until they leave. Escape or "Skip" puts it away at any time, and the page under it has
  * been loading all along. When and what is decided in lib/gatehouse-episode.ts; this draws
@@ -52,6 +54,11 @@ export function GatehouseHost() {
       tabIndex={-1}
       onKeyDown={(event) => {
         if (event.key === 'Escape') dismiss();
+        // Enter at the overlay itself is Enter on the title screen.
+        else if (event.target === event.currentTarget && event.key === 'Enter') {
+          touch();
+          greet();
+        }
         // A letter typed at the overlay itself goes to the prompt.
         else if (event.target === event.currentTarget && event.key.length === 1) {
           document.getElementById(COMMAND_ID)?.focus();
@@ -62,7 +69,7 @@ export function GatehouseHost() {
       <div className="flex min-h-0 w-full max-w-2xl flex-col">
         <div className="flex items-center justify-between gap-3">
           <h2 id="gatehouse-heading" className="eyebrow">
-            The gatehouse
+            {phase === 'done' ? TITLE.ready : TITLE.loading}
           </h2>
           {phase === 'done' ? (
             <Button variant="accent" size="sm" onClick={close}>

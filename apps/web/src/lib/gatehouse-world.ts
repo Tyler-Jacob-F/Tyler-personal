@@ -63,6 +63,41 @@ export const TRIGGERS: Trigger[] = [
   },
 ];
 
+/**
+ * The title screen, as a MUD greets a connection: the tower, what is happening, and the
+ * invitation. The tower is drawn in block and shade characters, ANSI-art fashion. Two
+ * letters stand in for the parts that take the accent: `F` is the pennant, and `#` the
+ * window, which is dark while the house sleeps and lit once it is awake. Every row may be
+ * a different length; keep them under 30 columns so the tower fits a phone.
+ */
+export const TITLE = {
+  art: [
+    '             ▐FF',
+    '             ▐',
+    '       █ █ █ █ █ █ █',
+    '       ▓▓▓▓▓▓▓▓▓▓▓▓▓',
+    '       ▓▓▓▓▓▓▓▓▓▓▓▓▓',
+    '       ▓▓▓▓▓███▓▓▓▓▓',
+    '       ▓▓▓▓▓█#█▓▓▓▓▓',
+    '       ▓▓▓▓▓███▓▓▓▓▓',
+    ' █ █ █ ▓▓▓▓▓▓▓▓▓▓▓▓▓ █ █ █',
+    ' ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓',
+    ' ▓▓▓▓▓▓▓▓▓▓▓███▓▓▓▓▓▓▓▓▓▓▓',
+    ' ▓▓▓▓▓▓▓▓▓▓█   █▓▓▓▓▓▓▓▓▓▓',
+    ' ▓▓▓▓▓▓▓▓▓▓█   █▓▓▓▓▓▓▓▓▓▓',
+    '░░░░░░░░░░░░░░░░░░░░░░░░░░░',
+  ],
+  artLabel: 'A keep: a tall tower between two lower ones, a pennant at the top.',
+  name: 'The Keep',
+  loading: 'Loading your page',
+  ready: 'Your page is ready',
+  why: 'The database sleeps when nobody is here, and it is getting up. That usually takes about fifteen seconds.',
+  welcome: 'In the meantime, this is a small MUD. You are welcome to play.',
+  visiting: 'A small MUD at the gate of the site. You are welcome to play.',
+  start: 'Enter the gatehouse',
+  hint: 'or press Enter',
+};
+
 export const START: RoomId = 'gatehouse';
 
 export const ROOMS: Record<RoomId, Room> = {
