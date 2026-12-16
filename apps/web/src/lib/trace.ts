@@ -70,6 +70,7 @@ export function useTrace(): TraceState {
 /** For tests: forget everything. */
 export function resetTrace() {
   nextId = 1;
+  handedOver = null;
   set(empty);
 }
 
@@ -91,13 +92,21 @@ export function endRequest(
   });
 }
 
+/** One `Loading` handing over to the next within this long is still the same wait. */
+const SAME_WAIT_MS = 200;
+let handedOver: { since: number; at: number } | null = null;
+
 /** Called by `Loading`: this screen is waiting for as long as the component is mounted. */
 export function useWaiting() {
   useEffect(() => {
-    const waiting = state.waiting + 1;
-    set({ ...state, waiting, waitingSince: state.waitingSince ?? Date.now() });
+    const now = Date.now();
+    const resumed = handedOver && now - handedOver.at < SAME_WAIT_MS ? handedOver.since : now;
+    set({ ...state, waiting: state.waiting + 1, waitingSince: state.waitingSince ?? resumed });
     return () => {
       const left = Math.max(0, state.waiting - 1);
+      if (left === 0 && state.waitingSince !== null) {
+        handedOver = { since: state.waitingSince, at: Date.now() };
+      }
       set({ ...state, waiting: left, waitingSince: left === 0 ? null : state.waitingSince });
     };
   }, []);

@@ -1,7 +1,6 @@
 /**
  * Every word the gatehouse says (docs/DESIGN-VALUES.md "The gatehouse"): the rooms, what is
- * in them, the answers to commands, and the lines the loading screen speaks while a
- * request is out. The engine in lib/gatehouse.ts holds no prose. This file is Tyler's to
+ * in them, the puzzles, the answers to commands, and the lines heard while the house wakes. The engine in lib/gatehouse.ts holds no prose. This file is Tyler's to
  * rewrite; the first draft is a placeholder in a plain voice. `{braces}` are filled in by
  * the engine with real figures.
  */
@@ -10,9 +9,19 @@ export type RoomId =
 
 export type Direction = 'north' | 'south' | 'east' | 'west' | 'up' | 'down';
 
+/** An "extra": something in a room that can be looked at. */
 export interface Thing {
-  /** Every noun that means this thing; the first is how it is listed. */
+  /** Every noun that means this thing. */
   names: string[];
+  text: string;
+  /** A sentence added to the text by whether a flag is set: a gate open or shut. */
+  state?: { flag: string; set: string; unset: string };
+}
+
+/** An exit that stays shut until a flag is set. */
+export interface Closed {
+  flag: string;
+  /** What trying it says while it is shut. */
   text: string;
 }
 
@@ -20,19 +29,60 @@ export interface Room {
   name: string;
   text: string;
   exits: Partial<Record<Direction, RoomId>>;
+  /** Exits that begin shut. */
+  closed?: Partial<Record<Direction, Closed>>;
   /** A room that is also a place on the site: `enter` goes there. */
   door?: { label: string; to: string };
   things: Thing[];
 }
+
+/**
+ * A puzzle: say the word in the room and the flag is set. Flags are remembered by the
+ * browser, so a gate opened once stays open. Add an easter egg by adding a trigger here
+ * and something for its flag to change (a closed exit, a thing's state).
+ */
+export interface Trigger {
+  room: RoomId;
+  /** The word to say, lower case. Punctuation and capitals in what is said do not matter. */
+  say: string;
+  flag: string;
+  text: string;
+  /** What saying it again does. */
+  again: string;
+}
+
+export const GATE_OPEN = 'gate-open';
+
+export const TRIGGERS: Trigger[] = [
+  {
+    room: 'gatehouse',
+    say: 'mellon',
+    flag: GATE_OPEN,
+    text: 'For a moment nothing. Then the star in the middle of the gate takes the light, a line runs down the stone from top to bottom, and the two leaves swing inward without a sound. The way north is open.',
+    again: 'The gate is already open. It heard you the first time.',
+  },
+];
 
 export const START: RoomId = 'gatehouse';
 
 export const ROOMS: Record<RoomId, Room> = {
   gatehouse: {
     name: 'The Gatehouse',
-    text: 'A square stone room under the gate tower. The gate is to the north; the road runs south, the way you came. A notice is nailed beside the porter’s hatch.',
+    text: 'A square stone room under the gate tower, at the end of the only road. The north wall is a gate of grey stone, shut, with something cut into it. A notice is nailed beside the porter’s hatch.',
     exits: { north: 'courtyard' },
+    closed: {
+      north: { flag: GATE_OPEN, text: 'The gate is shut, and has no handle, latch or keyhole.' },
+    },
     things: [
+      {
+        names: ['gate', 'door', 'doors', 'engraving', 'inscription', 'wall', 'arch', 'star'],
+        text: 'Two tall leaves of grey stone that meet without a seam. An arch of interlaced letters is cut over them, with two trees climbing the pillars on either side, a crown above, and one star with many rays in the middle. The engraving under the arch reads: SPEAK, FRIEND, AND ENTER.',
+        state: {
+          flag: GATE_OPEN,
+          set: 'The leaves stand open.',
+          unset: 'There is no handle, and pushing does nothing.',
+        },
+      },
       {
         names: ['notice', 'sign', 'paper'],
         text: 'THE KEEP. A personal system of record: recipes, a commonplace book, a small group’s week. Nothing here is always on except a database, and it sleeps. Knock, and wait.',
@@ -143,17 +193,6 @@ export const LANTERN = {
   have: 'You already have it.',
 };
 
-/** The gate is the loading state: down while a page is waiting, up when it is not. */
-export const GATE = {
-  names: ['gate', 'portcullis', 'grille'],
-  down: 'The portcullis is down.',
-  up: 'The portcullis is up, and the way north is open.',
-  examineDown:
-    'Iron, and heavier than it needs to be. It comes up when the house answers, not before. You have waited {elapsed}.',
-  examineUp: 'Raised into the ceiling. It will come down again when the house goes quiet.',
-  blocked: 'The portcullis is down. It rises when the page behind it is ready.',
-};
-
 /** The database, as the undercroft finds it. `{wake}` is how long the last resume took. */
 export const SLEEPER = {
   names: ['database', 'aurora', 'sleeper', 'beast', 'wall'],
@@ -168,7 +207,7 @@ export const SLEEPER = {
 };
 
 export const SAY = {
-  help: 'look · examine <thing> · north south east west up down · exits · take · drop · inventory · knock · wait · listen · enter · trace · leave',
+  help: 'look · examine <thing> · say <words> · north south east west up down · exits · take · drop · inventory · knock · wait · listen · enter · who · trace · clear · leave',
   huh: 'Huh? Type “help” for what works here.',
   noSuchThing: 'You see no {noun} here.',
   examineWhat: 'Examine what?',
@@ -177,8 +216,12 @@ export const SAY = {
   notCarrying: 'You are not carrying that.',
   noExit: 'You cannot go that way.',
   southOfGate: 'The road goes back the way you came. You have only just arrived.',
-  exits: 'Exits: {exits}.',
-  noExits: 'There is no way on from here.',
+  exits: '[Exits: {exits}]',
+  noExits: '[Exits: none]',
+  closed: '{direction} (closed)',
+  say: 'You say, “{words}”',
+  sayWhat: 'Say what?',
+  who: 'You, and whatever is in the undercroft.',
   empty: 'You are carrying nothing.',
   carrying: 'You are carrying a lantern.',
   door: 'A door here is marked “{label}”.',
@@ -188,39 +231,44 @@ export const SAY = {
   knock: 'You knock on the porter’s hatch.',
   knockElsewhere: 'There is nothing here to knock on.',
   wait: 'Time passes.',
-  waitLoading: 'Time passes. {elapsed} of it, so far.',
+  waitLoading: 'Time passes: {elapsed} of it, so far, while the house wakes.',
   listen: 'Wind in the gate tower. Nothing else.',
   listenLoading: 'Somewhere below, something heavy shifts and settles.',
   listenUndercroft: 'Slow breathing.',
   spin: 'You give it a push. It goes round hard and long and lands where it likes. It only counts on the night.',
   noWheel: 'There is nothing here to spin.',
   noTrace: 'Nothing has gone out to the house yet. Knock at the gatehouse.',
+  pushGate: 'It does not move. It is not that kind of gate.',
   leave: 'You step back out of the story.',
   magic: 'Nothing happens.',
 };
 
-/** What the loading screen says, in order, while a page waits. Each has a real note under it. */
+/**
+ * The house waking, heard from whatever room the player is in: one line at a time, the way
+ * a MUD echoes weather to a zone. The figures live in the prompt and behind `trace`.
+ */
 export const NARRATION = {
-  arrive: 'You come up the road to the Keep.',
-  call: 'You call up to the gate.',
+  asleep: 'The house is dark. Someone has gone down to wake it.',
   porter: 'The porter is looking for your name in the book.',
-  /** Seconds of waiting, and the line that is spoken once that many have passed. */
+  /** Seconds of waiting, and the line that is heard once that many have passed. */
   stirring: [
-    [3, 'No answer yet. Somewhere under the hall, something large turns over in its sleep.'],
+    [3, 'Somewhere under the hall, something large turns over in its sleep.'],
     [8, 'A chain shifts in the dark. Whatever it is, it is getting up.'],
     [15, 'Footsteps on a stair, unhurried.'],
-    [24, 'A light moves behind the hatch.'],
+    [24, 'A light moves in a high window.'],
     [35, 'It has been a long sleep. Still coming.'],
   ] as Array<[number, string]>,
-  stirringNote: 'no answer after {elapsed}; the database pauses when idle and is resuming',
-  stillWaking: 'A voice through the hatch: “Still getting up. Ask again.” You ask again.',
-  open: 'The portcullis rises.',
-  stay: 'The page is ready behind you. Type “leave” to go in, or stay and look around.',
-  shut: 'The gate stays shut. The page will say why.',
+  stillWaking: 'A voice from below: “Still getting up.”',
+  awake: 'A bell rings in the gate tower. The house is awake.',
+  failed: 'No bell. The house has not answered; the page will say why.',
+  stay: 'Your page is ready. Type “leave” to go in, or stay.',
   restored: 'your session was restored in {elapsed}',
-  waited: 'ready after {elapsed}',
-  gaveUp: 'gave up after {elapsed}',
-  shell: 'the page itself arrived from CloudFront in {shell}',
+  waited: 'the page was ready after {elapsed}; type “trace” for where the time went',
+  gaveUp: 'gave up after {elapsed}; type “trace” for where the time went',
+  /** The prompt while the page waits, and when it is ready. */
+  promptWaiting: '{elapsed} · waking, probably',
+  promptCalling: '{elapsed}',
+  promptReady: 'page ready',
   known: 'The hatch slides open, and shuts again. You are known here.',
   unknown: 'The hatch slides open. A long look; it shuts. You are not in the book.',
   silent: 'Nobody comes to the hatch.',

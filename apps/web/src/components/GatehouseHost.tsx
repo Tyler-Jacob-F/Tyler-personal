@@ -9,15 +9,15 @@ import { close, dismiss, touch, useEpisode, watchEpisodes } from '@/lib/gatehous
  * The loading screen (docs/DESIGN-VALUES.md "The gatehouse"). Mounted once, above every
  * route. When any `Loading` has been on screen for a second and a half it opens the
  * gatehouse over the page, like the Wheel: everything loud lives in this overlay and
- * nothing of it leaks into a page. While the page waits, the narration is the request's
- * real progress; when the page is ready the portcullis rises with the measured figures.
+ * nothing of it leaks into a page. It is a room to play in; the house waking is heard from
+ * it, a line at a time, and a bell rings when the page is ready.
  * A player who has not touched anything is let through after a beat; one who has stays
  * until they leave. Escape or "Skip" puts it away at any time, and the page under it has
  * been loading all along. When and what is decided in lib/gatehouse-episode.ts; this draws
  * it, and owns the one shortcut: a backtick opens `/gatehouse`.
  */
 export function GatehouseHost() {
-  const { phase, told } = useEpisode();
+  const { phase } = useEpisode();
   const dialog = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
@@ -76,7 +76,7 @@ export function GatehouseHost() {
         </div>
         <Gatehouse
           className="mt-3 flex-1"
-          feature={phase === 'done' ? told : undefined}
+          ready={phase === 'done'}
           onLeave={close}
           onTouch={touch}
         />

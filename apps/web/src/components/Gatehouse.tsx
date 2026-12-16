@@ -9,28 +9,28 @@ import { device } from '@/group/device';
 import { COMMAND_ID, describe, factsFrom, type Line, suggestions } from '@/lib/gatehouse';
 import { print, run, useSession } from '@/lib/gatehouse-session';
 import { NARRATION } from '@/lib/gatehouse-world';
-import { getTrace, type RequestTrace, stations, summarize, useTrace } from '@/lib/trace';
+import { formatMs, getTrace, summarize, useTrace } from '@/lib/trace';
 import { cn } from '@/lib/utils';
 
 /**
- * The gatehouse (docs/DESIGN-VALUES.md "The gatehouse"): a room in a MUD with the site's
- * own request trace over it. The same component is the loading overlay's body
- * (components/GatehouseHost.tsx) and the whole of `/gatehouse`. The transcript is type, the
- * prompt and every real figure are mono, and nothing here is invented: the trace strip and
- * the notes under the narration read lib/trace.ts.
+ * The gatehouse (docs/DESIGN-VALUES.md "The gatehouse"): a small MUD. The same component is
+ * the loading overlay's body (components/GatehouseHost.tsx) and the whole of `/gatehouse`.
+ * A screen of room, a row of commands for a thumb, and a prompt. Like a MUD's prompt, this
+ * one carries the vitals: while a page waits it shows how long, measured by lib/trace.ts.
+ * The transcript is type; the prompt, what was typed and every real figure are mono.
  */
 export function Gatehouse({
   onLeave,
   onTouch,
-  feature,
+  ready = false,
   className,
 }: {
-  /** The request to keep on the trace strip when none is out; otherwise the latest. */
-  feature?: RequestTrace;
   /** The player typed `leave`, or walked through a door into the site. */
   onLeave: () => void;
   /** The player did something: the overlay stops closing itself. */
   onTouch?: () => void;
+  /** The page behind the overlay has arrived. */
+  ready?: boolean;
   className?: string;
 }) {
   const trace = useTrace();
@@ -74,6 +74,20 @@ export function Gatehouse({
     }
   };
 
+  // The prompt's vitals. A request out for two seconds is most likely waiting on the database.
+  const status = facts.loading
+    ? fill(
+        inFlight && now - inFlight.startedAt >= 2_000
+          ? NARRATION.promptWaiting
+          : NARRATION.promptCalling,
+        {
+          elapsed: formatMs(facts.elapsedMs),
+        },
+      )
+    : ready
+      ? NARRATION.promptReady
+      : null;
+
   const recall = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
     const past = history.current;
@@ -87,12 +101,11 @@ export function Gatehouse({
 
   return (
     <div className={cn('flex min-h-0 flex-col', className)}>
-      <TraceStrip request={inFlight ?? feature ?? lastOf(trace.requests)} now={now} />
       <div
         role="log"
         aria-live="polite"
         aria-label="The gatehouse"
-        className="mt-4 min-h-0 flex-1 overflow-y-auto pr-1"
+        className="min-h-0 flex-1 overflow-y-auto pr-1"
       >
         {session.lines.map((line) => (
           <TranscriptLine key={line.id} line={line} />
@@ -113,8 +126,15 @@ export function Gatehouse({
           submit(value);
         }}
       >
-        <span aria-hidden="true" className="font-mono text-base text-muted">
-          &gt;
+        <span
+          role="status"
+          aria-label="Prompt"
+          className={cn(
+            'shrink-0 font-mono text-sm tabular-nums',
+            facts.loading ? 'text-accent' : 'text-muted',
+          )}
+        >
+          {status ? `<${status}>` : '>'}
         </span>
         <input
           id={COMMAND_ID}
@@ -166,65 +186,28 @@ async function knock(api: ApiFetch, getToken: TokenSource) {
   ]);
 }
 
-function lastOf(requests: RequestTrace[]): RequestTrace | undefined {
-  return requests[requests.length - 1];
-}
+const fill = (template: string, values: Record<string, string>) =>
+  template.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? '');
 
 function TranscriptLine({ line }: { line: Line }) {
-  if (line.kind === 'title') {
-    return <p className="mt-5 font-serif text-xl font-medium text-text-strong">{line.text}</p>;
+  switch (line.kind) {
+    case 'title':
+      return <p className="font-serif text-xl font-medium text-text-strong">{line.text}</p>;
+    case 'input':
+      return <p className="mt-4 font-mono text-sm text-muted">&gt; {line.text}</p>;
+    case 'exits':
+      return <p className="mt-2 font-mono text-sm text-muted">{line.text}</p>;
+    case 'event':
+      return <p className="reading mt-3 text-muted italic">{line.text}</p>;
+    case 'note':
+      return (
+        <p className="mt-1 font-mono text-xs leading-relaxed whitespace-pre-wrap text-muted tabular-nums">
+          {line.text}
+        </p>
+      );
+    default:
+      return <p className="reading mt-2">{line.text}</p>;
   }
-  if (line.kind === 'echo') {
-    return <p className="mt-4 font-mono text-sm text-muted">&gt; {line.text}</p>;
-  }
-  if (line.kind === 'note') {
-    return (
-      <p className="mt-1 font-mono text-xs leading-relaxed text-muted tabular-nums">{line.text}</p>
-    );
-  }
-  return <p className="reading mt-2">{line.text}</p>;
-}
-
-/** The live request trace: four stations on a hairline, the one in question in the accent. */
-function TraceStrip({ request, now }: { request: RequestTrace | undefined; now: number }) {
-  return (
-    <div>
-      <p className="font-mono text-xs text-muted">
-        {request ? `${request.method} ${request.path}` : 'no request yet'}
-      </p>
-      <ol
-        aria-label="Request trace"
-        className="mt-2 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4"
-      >
-        {stations(request, now).map((station) => (
-          <li
-            key={station.name}
-            data-reach={station.reach}
-            className={cn(
-              'border-t pt-2',
-              station.reach === 'active' && 'border-accent motion-safe:animate-pulse',
-              station.reach === 'reached' && 'border-text-strong',
-              (station.reach === 'ahead' || station.reach === 'skipped') && 'border-border',
-            )}
-          >
-            <p
-              className={cn(
-                'text-xs font-semibold',
-                station.reach === 'active' ? 'text-accent' : 'text-text-strong',
-                (station.reach === 'ahead' || station.reach === 'skipped') && 'text-muted',
-              )}
-            >
-              {station.name}
-            </p>
-            <p className="font-serif text-sm text-muted italic">{station.room}</p>
-            <p className="mt-0.5 min-h-4 font-mono text-xs text-text tabular-nums">
-              {station.figure}
-            </p>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
 }
 
 /** The time: four times a second while something is being timed, twice a minute otherwise. */
