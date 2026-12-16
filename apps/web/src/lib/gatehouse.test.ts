@@ -7,13 +7,24 @@ import {
   suggestions,
   traceLines,
 } from '@/lib/gatehouse';
-import { GATE_OPEN, ROOMS, SAY, TITLE, TRIGGERS, UNBUILT } from '@/lib/gatehouse-world';
+import {
+  GATE_OPEN,
+  ITEMS,
+  PEACH_PICKED,
+  ROOMS,
+  SAY,
+  TITLE,
+  TRIGGERS,
+  UNBUILT,
+} from '@/lib/gatehouse-world';
 import type { TraceState } from '@/lib/trace';
 
 const quiet: Facts = { loading: false, elapsedMs: 0, lastTrace: null };
 const loading: Facts = { ...quiet, loading: true, elapsedMs: 4_500 };
-const mellon = TRIGGERS.find((trigger) => trigger.flag === GATE_OPEN)!;
-const gate = ROOMS.gatehouse.closed!.north!;
+const pick = TRIGGERS.find((trigger) => trigger.flag === PEACH_PICKED)!;
+const eat = TRIGGERS.find((trigger) => trigger.flag === GATE_OPEN)!;
+const gate = ROOMS.gatehouse.closed!.west!;
+const ENGRAVING = 'Ede, amice, et intra.';
 
 /** Play a run of commands from the gate, shut unless `open`, and return the last outcome. */
 function play(commands: string[], { facts = quiet, open = false } = {}) {
@@ -38,7 +49,11 @@ describe('the world', () => {
         expect(to === UNBUILT || to in ROOMS, String(to)).toBe(true);
       }
     }
-    for (const trigger of TRIGGERS) expect(ROOMS[trigger.room]).toBeDefined();
+    for (const trigger of TRIGGERS) {
+      expect(ROOMS[trigger.room]).toBeDefined();
+      if (trigger.needs) expect(flags).toContain(trigger.needs.flag);
+    }
+    for (const item of ITEMS) expect(flags).toContain(item.from);
     for (const row of TITLE.art) expect(row.length).toBeLessThan(30);
   });
 });
@@ -48,7 +63,7 @@ describe('the room', () => {
     const lines = look(startGame());
     expect(lines.map((line) => line.kind)).toEqual(['title', 'text', 'exits']);
     expect(lines[0]!.text).toBe(ROOMS.gatehouse.name);
-    expect(lines[2]!.text).toBe('[Exits: north (closed)]');
+    expect(lines[2]!.text).toBe('[Exits: west (closed)]');
     expect(play(['look']).clear).toBe(true);
     expect(play(['clear']).clear).toBe(true);
     expect(play(['x notice']).clear).toBeUndefined();
@@ -57,38 +72,61 @@ describe('the room', () => {
 
 describe('the gate', () => {
   it('is the one exit, shut, and says what is cut into it when examined', () => {
-    for (const command of ['north', 'n', 'go north', 'enter', 'in', 'go in']) {
+    for (const command of ['west', 'w', 'go west', 'enter', 'in', 'go in']) {
       const blocked = play([command]);
       expect(said(blocked), command).toBe(gate.text);
     }
     for (const command of ['examine gate', 'look at the engraving', 'x door', 'read inscription']) {
-      expect(said(play([command])), command).toContain('SPEAK, FRIEND, AND ENTER');
+      expect(said(play([command])), command).toContain(ENGRAVING);
     }
+    expect(said(play(['x peach']))).toContain(ENGRAVING);
     expect(said(play(['push gate']))).toBe(SAY.pushGate);
-    expect(said(play(['west']))).toBe(SAY.noExit);
+    expect(said(play(['north']))).toBe(SAY.noExit);
   });
 
-  it('opens to the word and to nothing else, however the word is said', () => {
-    const wrong = play(['say friend']);
-    expect(said(wrong)).toBe('You say, “friend.”');
-    expect(wrong.game.flags).toEqual([]);
-
-    for (const command of ['say Mellon', 'say "mellon!"', "'mellon", 'SAY MELLON.']) {
-      const through = play([command]);
-      expect(through.game.flags, command).toEqual([GATE_OPEN]);
-      expect(said(through)).toContain(mellon.text);
+  it('gives up its peach, however it is taken, and only once', () => {
+    for (const command of ['take peach', 'pick the peach', 'pluck peach', 'pick up the peach']) {
+      const picked = play([command]);
+      expect(picked.game.flags, command).toEqual([PEACH_PICKED]);
+      expect(said(picked)).toBe(pick.text);
     }
-    expect(said(play(['say Mellon', 'say mellon']))).toContain(mellon.again);
-    expect(said(play(['say Mellon', 'exits']))).toBe('[Exits: north]');
-    expect(said(play(['say Mellon', 'x gate']))).toContain('stand open');
+    expect(said(play(['take peach', 'take peach']))).toBe(pick.again);
+    expect(said(play(['take peach', 'i']))).toBe('You are carrying a ripe peach.');
+    expect(said(play(['take peach', 'x peach']))).toBe(ITEMS[0]!.text);
+    // Picked, not eaten: the gate is still shut.
+    expect(said(play(['take peach', 'west']))).toBe(gate.text);
+  });
+
+  it('opens when the peach is eaten, and not before it is picked', () => {
+    const early = play(['eat peach']);
+    expect(said(early)).toBe(eat.needs!.text);
+    expect(early.game.flags).toEqual([]);
+
+    const through = play(['take peach', 'eat the peach']);
+    expect(through.game.flags).toEqual([PEACH_PICKED, GATE_OPEN]);
+    expect(said(through)).toBe(eat.text);
+    const after = ['take peach', 'eat peach'];
+    expect(said(play([...after, 'eat peach']))).toBe(eat.again);
+    expect(said(play([...after, 'exits']))).toBe('[Exits: west]');
+    expect(said(play([...after, 'x gate']))).toBe('The way is open.');
+    expect(said(play([...after, 'i']))).toBe(SAY.empty);
+  });
+
+  it('is not moved by words, and other things are not for eating', () => {
+    const spoken = play(['say Mellon']);
+    expect(said(spoken)).toBe('You say, “Mellon.”');
+    expect(spoken.game.flags).toEqual([]);
     expect(said(play(['say Hello there, porter']))).toBe('You say, “Hello there, porter.”');
     expect(said(play(['say']))).toBe(SAY.sayWhat);
+    expect(said(play(['eat']))).toBe(SAY.eatWhat);
+    expect(said(play(['eat notice']))).toBe(SAY.cannotEat);
+    expect(said(play(['eat unicorn']))).toBe('You see no unicorn here.');
   });
 });
 
 describe('beyond the gate', () => {
   it('is under construction, whichever way on is tried', () => {
-    for (const command of ['north', 'enter', 'go in', 'west', 'e', 'up', 'down']) {
+    for (const command of ['west', 'enter', 'go in', 'north', 'e', 'up', 'down']) {
       const outcome = play([command], opened);
       expect(said(outcome), command).toBe(SAY.construction);
       expect(outcome.game.room).toBe('gatehouse');
@@ -137,7 +175,7 @@ describe('trace and suggestions', () => {
       'look',
       'examine gate',
       'examine notice',
-      'north',
+      'west',
       'help',
     ]);
   });

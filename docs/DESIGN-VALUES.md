@@ -193,10 +193,12 @@ heard from it.
   long as it is.
 - **A MUD's manners.** A room prints as name, description, `[Exits: ...]`. Walking into a
   room clears the screen. `say`, `look`, `examine`, the compass, `who`. A phone taps
-  commands as chips, which never give an answer away; nobody has to type except to speak.
-- **The gate.** The gatehouse has one exit and it is shut. Examining the gate shows what is
-  cut into it: SPEAK, FRIEND, AND ENTER. `say mellon` opens it. Solved once, it stays open
-  in that browser.
+  commands as chips, which never give an answer away; nobody has to type except to solve
+  a puzzle.
+- **The gate.** The gatehouse has one exit, west, and it is shut: a wall of granite where a
+  gate should be, engraved with a peach tree and "Ede, amice, et intra." `take peach`
+  plucks the fruit out of the stone and `eat peach` opens the way. Solved once, it stays
+  open in that browser.
 - **Under construction.** Past the open gate nothing is written yet, and any way on says
   so in one line: more rooms are forthcoming. Rooms and puzzles are data in
   `lib/gatehouse-world.ts` (`ROOMS`, an exit in place of `UNBUILT`, `TRIGGERS`); they are

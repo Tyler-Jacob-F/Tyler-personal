@@ -19,7 +19,7 @@ export interface Thing {
   /** Every noun that means this thing. */
   names: string[];
   text: string;
-  /** A sentence added to the text by whether a flag is set: a gate open or shut. */
+  /** By a flag: `set` stands in place of the text, `unset` is a sentence added to it. */
   state?: { flag: string; set: string; unset: string };
 }
 
@@ -42,29 +42,68 @@ export interface Room {
 }
 
 /**
- * A puzzle: say the word in the room and the flag is set. Flags are remembered by the
+ * A puzzle step: do the thing in the room and the flag is set. Flags are remembered by the
  * browser, so a gate opened once stays open. Add an easter egg by adding a trigger here
- * and something for its flag to change (a closed exit, a thing's state).
+ * and something for its flag to change (a closed exit, a thing's state, an item carried).
  */
 export interface Trigger {
   room: RoomId;
-  /** The word to say, lower case. Punctuation and capitals in what is said do not matter. */
-  say: string;
+  verb: 'say' | 'take' | 'eat';
+  /** What it is done to, or the words to say: lower case, any of these. */
+  words: string[];
+  /** A flag that must be set first, and what is said when it is not. */
+  needs?: { flag: string; text: string };
   flag: string;
   text: string;
-  /** What saying it again does. */
+  /** What doing it again says. */
   again: string;
 }
 
+/** Something carried: held from the moment one flag is set until another is. */
+export interface Item {
+  names: string[];
+  /** As the inventory lists it. */
+  name: string;
+  text: string;
+  from: string;
+  until?: string;
+}
+
+export const PEACH_PICKED = 'peach-picked';
 export const GATE_OPEN = 'gate-open';
 
 export const TRIGGERS: Trigger[] = [
   {
     room: 'gatehouse',
-    say: 'mellon',
+    verb: 'take',
+    words: ['peach', 'fruit'],
+    flag: PEACH_PICKED,
+    text: 'Your fingers expect to encounter cold granite, but instead you feel the soft, fuzzy flesh of a ripe peach as they sink within the stone. With a slight effort you pluck it with a soft *snap*, and the fruit comes away in your hand. Color suffuses the stone and the grey melts away like ice before a summer breeze, revealing a riot of pink and yellow.',
+    // Placeholder: Tyler to write.
+    again: 'You have already picked the peach.',
+  },
+  {
+    room: 'gatehouse',
+    verb: 'eat',
+    words: ['peach', 'fruit'],
+    // Placeholder: Tyler to write.
+    needs: { flag: PEACH_PICKED, text: 'You have no peach to eat.' },
     flag: GATE_OPEN,
-    text: 'For a moment nothing. Then the star in the middle of the gate takes the light, a line runs down the stone from top to bottom, and the two leaves swing inward without a sound. The way north is open.',
-    again: 'The gate is already open. It heard you the first time.',
+    text: 'You bite into the peach and find it in perfect ripeness, the nectar a sweet fire. The breeze picks up again, and this time you are not deceived as you watch the peach leaves dance in the wind for a moment before the entirety of the stone wall fades from view, leaving the gate open and welcoming.',
+    // Placeholder: Tyler to write.
+    again: 'The peach is gone, and the way is open.',
+  },
+];
+
+export const ITEMS: Item[] = [
+  {
+    names: ['peach', 'fruit'],
+    // Placeholder: Tyler to write.
+    name: 'a ripe peach',
+    // Placeholder: Tyler to write.
+    text: 'A ripe peach, soft and fuzzy, heavy in the hand.',
+    from: PEACH_PICKED,
+    until: GATE_OPEN,
   },
 ];
 
@@ -108,25 +147,45 @@ export const START: RoomId = 'gatehouse';
 export const ROOMS: Record<RoomId, Room> = {
   gatehouse: {
     name: 'The Gatehouse',
-    text: 'A square stone room under the gate tower, at the end of the only road. The north wall is a gate of grey stone with something cut into it. A notice is nailed up beside it.',
-    exits: { north: UNBUILT },
+    text: 'You stand in a square stone room beneath the gate tower. A sturdy iron brazier sits perpetually lit, driving off both shadows and the chill. The western wall is a gate of grey stone with something cut into it, and a notice is nailed up beside it.',
+    exits: { west: UNBUILT },
     closed: {
-      north: { flag: GATE_OPEN, text: 'The gate is shut, and has no handle, latch or keyhole.' },
+      west: { flag: GATE_OPEN, text: 'The gate is shut, and has no handle, latch or keyhole.' },
     },
-    inward: 'north',
+    inward: 'west',
     things: [
       {
-        names: ['gate', 'door', 'doors', 'engraving', 'inscription', 'wall', 'arch', 'star'],
-        text: 'Two tall leaves of grey stone that meet without a seam. An arch of interlaced letters is cut over them, with two trees climbing the pillars on either side, a crown above, and one star with many rays in the middle. The engraving under the arch reads: SPEAK, FRIEND, AND ENTER.',
+        names: [
+          'gate',
+          'door',
+          'doors',
+          'engraving',
+          'inscription',
+          'wall',
+          'granite',
+          'stone',
+          'tree',
+          'sun',
+          'phrase',
+          'latin',
+          'peach',
+          'fruit',
+        ],
+        text: 'A gate should stand here. Instead you are met with a seamless wall of smooth granite, the smooth surface broken by an intricate engraving — a laden peach tree stands beneath a stylized sun. A breeze tickles the back of your neck and you swear you can almost see the leaves ripple and smell the sweet nectar. A Latin phrase is carved in an arch over the highest bough — “Ede, amice, et intra.”',
         state: {
           flag: GATE_OPEN,
-          set: 'The leaves stand open.',
+          set: 'The way is open.',
           unset: 'There is no handle, and pushing does nothing.',
         },
       },
       {
         names: ['notice', 'sign', 'paper'],
-        text: 'THE KEEP. A personal system of record: recipes, a commonplace book, a small group’s week. Nothing here is always on except a database, and it sleeps.',
+        text: 'THE KEEP. A personal system of record: recipes, writing, reading, and organization. Still under active construction.',
+      },
+      {
+        names: ['brazier', 'fire', 'coals'],
+        // Placeholder: Tyler to write.
+        text: 'An iron brazier, its coals burning low and steady.',
       },
       {
         names: ['road'],
@@ -138,12 +197,16 @@ export const ROOMS: Record<RoomId, Room> = {
 
 /** What commands answer. */
 export const SAY = {
-  help: 'look · examine <thing> · say <words> · north south east west up down · exits · inventory · wait · listen · who · trace · clear · leave',
+  help: 'look · examine <thing> · take <thing> · eat <thing> · say <words> · north south east west up down · exits · inventory · wait · listen · who · trace · clear · leave',
   huh: 'Huh? Type “help” for what works here.',
   noSuchThing: 'You see no {noun} here.',
   examineWhat: 'Examine what?',
   takeWhat: 'Take what?',
   cannotTake: 'That stays where it is.',
+  // Placeholder: Tyler to write.
+  eatWhat: 'Eat what?',
+  // Placeholder: Tyler to write.
+  cannotEat: 'That is not for eating.',
   noExit: 'You cannot go that way.',
   southOfGate: 'The road goes back the way you came. You have only just arrived.',
   /** Any way on that has not been written yet: through the open gate, or anywhere past it. */
@@ -156,6 +219,8 @@ export const SAY = {
   sayWhat: 'Say what?',
   who: 'You are the only one here.',
   empty: 'You are carrying nothing.',
+  // Placeholder: Tyler to write.
+  carrying: 'You are carrying {items}.',
   wait: 'Time passes.',
   waitLoading: 'Time passes: {elapsed} of it, so far, while the house wakes.',
   listen: 'Wind in the gate tower. Nothing else.',
@@ -171,17 +236,20 @@ export const SAY = {
  * a zone. The figures live in the prompt and behind `trace`.
  */
 export const NARRATION = {
-  asleep: 'The house is dark. Someone has gone down to wake it.',
+  asleep: 'The house is dark, but it will soon awaken.',
   porter: 'The porter is looking for your name in the book.',
   /** Seconds of waiting, and the line that is heard once that many have passed. */
   stirring: [
-    [3, 'Somewhere under the hall, something large turns over in its sleep.'],
-    [8, 'A chain shifts in the dark. Whatever it is, it is getting up.'],
+    [3, 'A lantern flickers on in an upper window.'],
+    [
+      8,
+      'The bustling sound of unseen hands replaces the silence; the Keep is almost ready to receive visitors.',
+    ],
     [15, 'Footsteps on a stair, unhurried.'],
-    [24, 'A light moves in a high window.'],
+    [24, 'Succulent smells begin to drift on the air from a kitchen deep within.'],
     [35, 'It has been a long sleep. Still coming.'],
   ] as Array<[number, string]>,
-  stillWaking: 'A voice from below: “Still getting up.”',
+  stillWaking: 'A voice from high above: “I’ll be with you in a moment.”',
   awake: 'A bell rings in the gate tower. The house is awake.',
   failed: 'No bell. The house has not answered; the page will say why.',
   stay: 'Your page is ready. Type “leave” to go in, or stay.',

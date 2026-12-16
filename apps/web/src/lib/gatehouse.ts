@@ -1,10 +1,13 @@
 import {
   type Direction,
+  type Item,
+  ITEMS,
   ROOMS,
   type RoomId,
   SAY,
   START,
   type Thing,
+  type Trigger,
   TRIGGERS,
   UNBUILT,
 } from '@/lib/gatehouse-world';
@@ -112,6 +115,11 @@ const VERBS: Record<string, string> = {
   take: 'take',
   get: 'take',
   grab: 'take',
+  pick: 'take',
+  pluck: 'take',
+  eat: 'eat',
+  bite: 'eat',
+  taste: 'eat',
   i: 'inventory',
   inv: 'inventory',
   inventory: 'inventory',
@@ -161,13 +169,37 @@ function find(things: Thing[], noun: string): Thing | undefined {
   return things.find((thing) => thing.names.includes(noun));
 }
 
+/** What is carried: every item whose flag is set and whose end has not come. */
+function carried(game: Game): Item[] {
+  return ITEMS.filter(
+    (item) => game.flags.includes(item.from) && !(item.until && game.flags.includes(item.until)),
+  );
+}
+
+/** Something in the hand is looked at before something in the room. */
 function examine(game: Game, noun: string): string {
   if (!noun) return SAY.examineWhat;
+  const held = carried(game).find((item) => item.names.includes(noun));
+  if (held) return held.text;
   const thing = find(ROOMS[game.room].things, noun);
   if (!thing) return fill(SAY.noSuchThing, { noun });
   if (!thing.state) return thing.text;
   const { flag, set, unset } = thing.state;
-  return `${thing.text} ${game.flags.includes(flag) ? set : unset}`;
+  return game.flags.includes(flag) ? set : `${thing.text} ${unset}`;
+}
+
+const triggerFor = (game: Game, verb: Trigger['verb'], words: string) =>
+  TRIGGERS.find((t) => t.room === game.room && t.verb === verb && t.words.includes(words));
+
+/** A puzzle step: done already, not yet possible, or done now. */
+function pull(game: Game, trigger: Trigger, before: Line[] = []): Outcome {
+  const say = (value: string): Outcome => ({ game, lines: [...before, text(value)] });
+  if (game.flags.includes(trigger.flag)) return say(trigger.again);
+  if (trigger.needs && !game.flags.includes(trigger.needs.flag)) return say(trigger.needs.text);
+  return {
+    game: { ...game, flags: [...game.flags, trigger.flag] },
+    lines: [...before, text(trigger.text)],
+  };
 }
 
 /**
@@ -198,13 +230,8 @@ function speak(game: Game, words: string): Outcome {
     .toLowerCase()
     .replace(/[^a-z ]/g, '')
     .trim();
-  const trigger = TRIGGERS.find((t) => t.room === game.room && t.say === spoken);
-  if (!trigger) return { game, lines };
-  if (game.flags.includes(trigger.flag)) return { game, lines: [...lines, text(trigger.again)] };
-  return {
-    game: { ...game, flags: [...game.flags, trigger.flag] },
-    lines: [...lines, text(trigger.text)],
-  };
+  const trigger = triggerFor(game, 'say', spoken);
+  return trigger ? pull(game, trigger, lines) : { game, lines };
 }
 
 /** One line of input, parsed and carried out. */
@@ -251,13 +278,30 @@ export function act(game: Game, input: string, facts: Facts): Outcome {
       return say(SAY.who);
     case 'push':
       return say(find(ROOMS[game.room].things, noun)?.state ? SAY.pushGate : SAY.cannotTake);
-    case 'take':
-      if (!noun) return say(SAY.takeWhat);
+    case 'take': {
+      // "pick up the peach"
+      const what = noun.replace(/^up /, '');
+      if (!what) return say(SAY.takeWhat);
+      const trigger = triggerFor(game, 'take', what);
+      if (trigger) return pull(game, trigger);
       return say(
-        find(ROOMS[game.room].things, noun) ? SAY.cannotTake : fill(SAY.noSuchThing, { noun }),
+        find(ROOMS[game.room].things, what)
+          ? SAY.cannotTake
+          : fill(SAY.noSuchThing, { noun: what }),
       );
-    case 'inventory':
-      return say(SAY.empty);
+    }
+    case 'eat': {
+      if (!noun) return say(SAY.eatWhat);
+      const trigger = triggerFor(game, 'eat', noun);
+      if (trigger) return pull(game, trigger);
+      return say(
+        find(ROOMS[game.room].things, noun) ? SAY.cannotEat : fill(SAY.noSuchThing, { noun }),
+      );
+    }
+    case 'inventory': {
+      const items = carried(game).map((item) => item.name);
+      return say(items.length ? fill(SAY.carrying, { items: items.join(', ') }) : SAY.empty);
+    }
     case 'wait':
       return say(
         facts.loading ? fill(SAY.waitLoading, { elapsed: formatMs(facts.elapsedMs) }) : SAY.wait,

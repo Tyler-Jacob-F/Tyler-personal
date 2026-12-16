@@ -16,7 +16,7 @@ import { beginRequest, endRequest, resetTrace } from '@/lib/trace';
 import { GatehousePage } from '@/routes/gatehouse/GatehousePage';
 import { act, fireEvent, render, screen, userEvent, within } from '@/test/render';
 
-const gate = ROOMS.gatehouse.closed!.north!;
+const gate = ROOMS.gatehouse.closed!.west!;
 
 /** Start each test at the gate, with it shut unless the test says it was opened before. */
 function begin({ open = false } = {}) {
@@ -71,7 +71,7 @@ describe('the loading screen', () => {
     fireEvent.keyDown(dialog, { key: 'Enter' });
     const log = within(dialog).getByRole('log');
     expect(log).toHaveTextContent(ROOMS.gatehouse.name);
-    expect(log).toHaveTextContent('[Exits: north (closed)]');
+    expect(log).toHaveTextContent('[Exits: west (closed)]');
     expect(log).toHaveTextContent(NARRATION.asleep);
     expect(within(dialog).getByRole('status', { name: 'Prompt' })).toHaveTextContent('<1.5 s>');
 
@@ -169,32 +169,34 @@ describe('/gatehouse', () => {
     return view;
   };
 
-  it('keeps the gate shut until the word is said, and remembers that it was', async () => {
+  it('keeps the gate shut until the peach is eaten, and remembers that it was', async () => {
     const user = userEvent.setup();
     const view = play();
     const log = screen.getByRole('log');
     const prompt = screen.getByLabelText('Command');
-    expect(log).toHaveTextContent('[Exits: north (closed)]');
-    expect(screen.queryByRole('button', { name: 'north' })).toBeNull();
+    expect(log).toHaveTextContent('[Exits: west (closed)]');
+    expect(screen.queryByRole('button', { name: 'west' })).toBeNull();
 
-    await user.type(prompt, 'n{Enter}');
+    await user.type(prompt, 'w{Enter}');
     expect(log).toHaveTextContent(gate.text);
     await user.click(screen.getByRole('button', { name: 'examine gate' }));
-    expect(log).toHaveTextContent('SPEAK, FRIEND, AND ENTER');
-    await user.type(prompt, 'say Mellon{Enter}');
+    expect(log).toHaveTextContent('Ede, amice, et intra.');
+    await user.type(prompt, 'take peach{Enter}');
     expect(log).toHaveTextContent(TRIGGERS[0]!.text);
+    await user.type(prompt, 'eat peach{Enter}');
+    expect(log).toHaveTextContent(TRIGGERS[1]!.text);
 
     // Past the gate nothing is built yet, and the game says so.
-    await user.click(screen.getByRole('button', { name: 'north' }));
+    await user.click(screen.getByRole('button', { name: 'west' }));
     expect(log).toHaveTextContent(SAY.construction);
     await user.type(prompt, '{ArrowUp}');
-    expect(prompt).toHaveValue('north');
+    expect(prompt).toHaveValue('west');
 
     // A new visit starts at the gate again, and finds it open.
     view.unmount();
     resetSession();
     play();
-    expect(screen.getByRole('log')).toHaveTextContent('[Exits: north]');
+    expect(screen.getByRole('log')).toHaveTextContent('[Exits: west]');
   });
 
   it('is open to someone with no session, and "leave" goes back to the site', async () => {
