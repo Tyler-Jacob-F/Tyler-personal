@@ -107,6 +107,8 @@ const VERBS: Record<string, string> = {
   "'": 'say',
   push: 'push',
   pull: 'push',
+  touch: 'push',
+  feel: 'push',
   open: 'push',
   who: 'who',
   clear: 'clear',
@@ -174,6 +176,14 @@ function carried(game: Game): Item[] {
   return ITEMS.filter(
     (item) => game.flags.includes(item.from) && !(item.until && game.flags.includes(item.until)),
   );
+}
+
+/** Look at something, and remember having looked where the world asks for that. */
+function inspect(game: Game, noun: string): Outcome {
+  const seen = find(ROOMS[game.room].things, noun)?.seen;
+  const next =
+    seen && !game.flags.includes(seen) ? { ...game, flags: [...game.flags, seen] } : game;
+  return { game: next, lines: [text(examine(game, noun))] };
 }
 
 /** Something in the hand is looked at before something in the room. */
@@ -260,11 +270,11 @@ export function act(game: Game, input: string, facts: Facts): Outcome {
 
   switch (VERBS[first]) {
     case 'look':
-      return noun ? say(examine(game, noun)) : { game, lines: describe(game), clear: true };
+      return noun ? inspect(game, noun) : { game, lines: describe(game), clear: true };
     case 'clear':
       return { game, lines: describe(game), clear: true };
     case 'examine':
-      return say(examine(game, noun));
+      return inspect(game, noun);
     case 'go': {
       if (rest[0] === 'in' || rest[0] === 'inside') return enter(game);
       const direction = DIRECTIONS[rest[0] ?? ''];
@@ -277,7 +287,7 @@ export function act(game: Game, input: string, facts: Facts): Outcome {
     case 'who':
       return say(SAY.who);
     case 'push':
-      return say(find(ROOMS[game.room].things, noun)?.state ? SAY.pushGate : SAY.cannotTake);
+      return say(pushed(game, noun));
     case 'take': {
       // "pick up the peach"
       const what = noun.replace(/^up /, '');
@@ -323,20 +333,35 @@ export function act(game: Game, input: string, facts: Facts): Outcome {
   }
 }
 
+/** A hand on something: the gate answers for itself, shut or open. */
+function pushed(game: Game, noun: string): string {
+  const state = find(ROOMS[game.room].things, noun)?.state;
+  if (!state) return SAY.cannotTake;
+  return game.flags.includes(state.flag) ? state.set : SAY.pushGate;
+}
+
 /** "enter", "in": the way the room leads on, if it has one. */
 function enter(game: Game): Outcome {
   const inward = ROOMS[game.room].inward;
   return inward ? go(game, inward) : { game, lines: [text(SAY.noExit)] };
 }
 
-/** The commands worth a tap right now, for a phone with no wish to type. Never an answer. */
+/** The commands worth a tap right now, for a phone with no wish to type. */
 export function suggestions(game: Game, facts: Facts): string[] {
-  const out = ['look', ...primary(game)];
+  const out = ['look', ...primary(game), ...steps(game)];
   if (facts.loading) out.push('wait', 'listen');
   out.push(...exitsOf(game).filter((direction) => !shut(game, direction)));
   if (facts.lastTrace) out.push('trace');
   out.push('help');
   return out;
+}
+
+/** The next step of a puzzle, once the player has seen what it is done to. */
+function steps(game: Game): string[] {
+  const has = (flag: string) => game.flags.includes(flag);
+  return TRIGGERS.filter(
+    (t) => t.room === game.room && t.hint && has(t.hint) && !has(t.flag) && t.verb !== 'say',
+  ).map((t) => `${t.verb} ${t.words[0]}`);
 }
 
 /** "examine" and the first name of each thing in the room: the extras worth a look. */

@@ -19,6 +19,8 @@ export interface Thing {
   /** Every noun that means this thing. */
   names: string[];
   text: string;
+  /** A flag set once this has been looked at, for a trigger's `hint`. */
+  seen?: string;
   /** By a flag: `set` stands in place of the text, `unset` is a sentence added to it. */
   state?: { flag: string; set: string; unset: string };
 }
@@ -51,6 +53,8 @@ export interface Trigger {
   verb: 'say' | 'take' | 'eat';
   /** What it is done to, or the words to say: lower case, any of these. */
   words: string[];
+  /** Once this flag is set the step is offered as a chip, for a phone. Never before. */
+  hint?: string;
   /** A flag that must be set first, and what is said when it is not. */
   needs?: { flag: string; text: string };
   flag: string;
@@ -69,6 +73,7 @@ export interface Item {
   until?: string;
 }
 
+export const GATE_SEEN = 'gate-seen';
 export const PEACH_PICKED = 'peach-picked';
 export const GATE_OPEN = 'gate-open';
 
@@ -77,8 +82,9 @@ export const TRIGGERS: Trigger[] = [
     room: 'gatehouse',
     verb: 'take',
     words: ['peach', 'fruit'],
+    hint: GATE_SEEN,
     flag: PEACH_PICKED,
-    text: 'Your fingers expect to encounter cold granite, but instead you feel the soft, fuzzy flesh of a ripe peach as they sink within the stone. With a slight effort you pluck it with a soft *snap*, and the fruit comes away in your hand. Color suffuses the stone and the grey melts away like ice before a summer breeze, revealing a riot of pink and yellow.',
+    text: 'Your fingers expect to encounter cold granite, but instead you feel the soft, fuzzy flesh of a ripe peach as they sink within the stone. You pluck it with a slight effort and a soft *snap*, and the fruit comes away in your hand. Color suffuses the stone fruit and its grey melts away like ice before a summer breeze, revealing a riot of pink and yellow.',
     // Placeholder: Tyler to write.
     again: 'You have already picked the peach.',
   },
@@ -86,10 +92,11 @@ export const TRIGGERS: Trigger[] = [
     room: 'gatehouse',
     verb: 'eat',
     words: ['peach', 'fruit'],
+    hint: PEACH_PICKED,
     // Placeholder: Tyler to write.
     needs: { flag: PEACH_PICKED, text: 'You have no peach to eat.' },
     flag: GATE_OPEN,
-    text: 'You bite into the peach and find it in perfect ripeness, the nectar a sweet fire. The breeze picks up again, and this time you are not deceived as you watch the peach leaves dance in the wind for a moment before the entirety of the stone wall fades from view, leaving the gate open and welcoming.',
+    text: 'You bite into the peach and find it in perfect ripeness, the nectar a sweet fire. The breeze picks up again, and this time you are not deceived as you watch the peach leaves dance in the wind for a moment. Then the entirety of the stone wall fades from view, leaving the gate open and welcoming.',
     // Placeholder: Tyler to write.
     again: 'The peach is gone, and the way is open.',
   },
@@ -147,10 +154,10 @@ export const START: RoomId = 'gatehouse';
 export const ROOMS: Record<RoomId, Room> = {
   gatehouse: {
     name: 'The Gatehouse',
-    text: 'You stand in a square stone room beneath the gate tower. A sturdy iron brazier sits perpetually lit, driving off both shadows and the chill. The western wall is a gate of grey stone with something cut into it, and a notice is nailed up beside it.',
+    text: 'You stand in a square stone room beneath the gate tower. A sturdy iron brazier sits perpetually lit, driving off both shadows and the chill. The western wall is grey stone with something cut into it, and a notice is nailed up beside it.',
     exits: { west: UNBUILT },
     closed: {
-      west: { flag: GATE_OPEN, text: 'The gate is shut, and has no handle, latch or keyhole.' },
+      west: { flag: GATE_OPEN, text: 'The way is shut: the wall has no handle, latch or keyhole.' },
     },
     inward: 'west',
     things: [
@@ -171,7 +178,8 @@ export const ROOMS: Record<RoomId, Room> = {
           'peach',
           'fruit',
         ],
-        text: 'A gate should stand here. Instead you are met with a seamless wall of smooth granite, the smooth surface broken by an intricate engraving — a laden peach tree stands beneath a stylized sun. A breeze tickles the back of your neck and you swear you can almost see the leaves ripple and smell the sweet nectar. A Latin phrase is carved in an arch over the highest bough — “Ede, amice, et intra.”',
+        text: 'A gate should stand here. Instead you are met with a seamless wall of smooth granite, the surface broken by an intricate engraving — a laden peach tree stands beneath a stylized sun. A breeze tickles the back of your neck and you can almost see the leaves ripple and smell the sweet nectar. A Latin phrase is carved in an arch over the highest bough — “Ede, amice, et intra.”',
+        seen: GATE_SEEN,
         state: {
           flag: GATE_OPEN,
           set: 'The way is open.',
@@ -226,7 +234,9 @@ export const SAY = {
   listen: 'Wind in the gate tower. Nothing else.',
   listenLoading: 'Somewhere below, something heavy shifts and settles.',
   noTrace: 'Nothing has gone out to the house yet.',
-  pushGate: 'It does not move. It is not that kind of gate.',
+  // Placeholder: Tyler to write. The nudge toward the first step.
+  pushGate:
+    'The granite is cold and does not move. Only the carved fruit seems to give a little under your fingers.',
   leave: 'You step back out of the story.',
   magic: 'Nothing happens.',
 };

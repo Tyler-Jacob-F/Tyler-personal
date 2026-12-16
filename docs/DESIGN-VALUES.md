@@ -193,8 +193,8 @@ heard from it.
   long as it is.
 - **A MUD's manners.** A room prints as name, description, `[Exits: ...]`. Walking into a
   room clears the screen. `say`, `look`, `examine`, the compass, `who`. A phone taps
-  commands as chips, which never give an answer away; nobody has to type except to solve
-  a puzzle.
+  commands as chips; a puzzle's next step becomes a chip only once the player has examined
+  what it is done to, so nobody has to type.
 - **The gate.** The gatehouse has one exit, west, and it is shut: a wall of granite where a
   gate should be, engraved with a peach tree and "Ede, amice, et intra." `take peach`
   plucks the fruit out of the stone and `eat peach` opens the way. Solved once, it stays

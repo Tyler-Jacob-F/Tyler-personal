@@ -9,6 +9,7 @@ import {
 } from '@/lib/gatehouse';
 import {
   GATE_OPEN,
+  GATE_SEEN,
   ITEMS,
   PEACH_PICKED,
   ROOMS,
@@ -81,6 +82,9 @@ describe('the gate', () => {
     }
     expect(said(play(['x peach']))).toContain(ENGRAVING);
     expect(said(play(['push gate']))).toBe(SAY.pushGate);
+    expect(said(play(['touch the wall']))).toBe(SAY.pushGate);
+    expect(said(play(['touch gate'], opened))).toBe('The way is open.');
+    expect(play(['x gate']).game.flags).toEqual([GATE_SEEN]);
     expect(said(play(['north']))).toBe(SAY.noExit);
   });
 
@@ -162,7 +166,23 @@ describe('trace and suggestions', () => {
     expect(traced.lines).toEqual([{ kind: 'note', text: 'GET /api/me · 200 in 40 ms' }]);
   });
 
-  it('offers what can be done here and now, and never an answer or a shut exit', () => {
+  it('offers a puzzle step only once what it is done to has been seen', () => {
+    const chips = (commands: string[]) => suggestions(play(commands).game, quiet);
+    expect(chips([])).not.toContain('take peach');
+    expect(chips(['x gate'])).toContain('take peach');
+    expect(chips(['x gate'])).not.toContain('eat peach');
+    expect(chips(['x gate', 'take peach'])).toContain('eat peach');
+    expect(chips(['x gate', 'take peach'])).not.toContain('take peach');
+    expect(chips(['x gate', 'take peach', 'eat peach'])).toEqual([
+      'look',
+      'examine gate',
+      'examine notice',
+      'west',
+      'help',
+    ]);
+  });
+
+  it('offers what can be done here and now, and never a shut exit', () => {
     expect(suggestions(startGame(), loading)).toEqual([
       'look',
       'examine gate',
