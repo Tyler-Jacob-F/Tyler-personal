@@ -1,6 +1,6 @@
-import { http, HttpResponse } from 'msw/http';
 import { Route, Routes } from 'react-router';
 import { GatehouseHost } from '@/components/GatehouseHost';
+import { GatehouseLink } from '@/components/GatehouseLink';
 import { Loading } from '@/components/QueryState';
 import { GATEHOUSE_PATH } from '@/lib/gatehouse';
 import {
@@ -11,11 +11,10 @@ import {
   SETTLE_MS,
 } from '@/lib/gatehouse-episode';
 import { FLAGS_KEY, resetSession } from '@/lib/gatehouse-session';
-import { GATE_OPEN, NARRATION, ROOMS, TITLE, TRIGGERS } from '@/lib/gatehouse-world';
+import { CHROME, GATE_OPEN, NARRATION, ROOMS, SAY, TITLE, TRIGGERS } from '@/lib/gatehouse-world';
 import { beginRequest, endRequest, resetTrace } from '@/lib/trace';
 import { GatehousePage } from '@/routes/gatehouse/GatehousePage';
 import { act, fireEvent, render, screen, userEvent, within } from '@/test/render';
-import { server } from '@/test/server';
 
 const gate = ROOMS.gatehouse.closed!.north!;
 
@@ -92,7 +91,7 @@ describe('the loading screen', () => {
       '<page ready>',
     );
     expect(screen.getByRole('dialog', { name: TITLE.ready })).toBe(dialog);
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Go in' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: CHROME.goIn }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByText('The page')).toBeInTheDocument();
   });
@@ -121,12 +120,11 @@ describe('the loading screen', () => {
   });
 
   it('stays for a player who has touched it, with the trace a command away', () => {
-    begin({ open: true });
     const { rerender } = render(<Screen waiting />);
     const id = beginRequest('GET', '/api/documents');
     pass(OPEN_AFTER_MS);
     start();
-    fireEvent.click(screen.getByRole('button', { name: 'take lantern' }));
+    fireEvent.click(screen.getByRole('button', { name: 'examine notice' }));
     act(() =>
       endRequest(id, { status: 200, server: { fn: 900, db: 800, wake: 700, cold: false } }),
     );
@@ -138,13 +136,7 @@ describe('the loading screen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'trace' }));
     expect(log).toHaveTextContent('the undercroft (Aurora): 800 ms · woke in 700 ms');
 
-    // Walking on clears the screen: the gatehouse and everything said in it are gone.
-    fireEvent.click(screen.getByRole('button', { name: 'north' }));
-    expect(log).toHaveTextContent(ROOMS.courtyard.name);
-    expect(log).not.toHaveTextContent(ROOMS.gatehouse.name);
-    expect(log).not.toHaveTextContent(NARRATION.stay);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Go in' }));
+    fireEvent.click(screen.getByRole('button', { name: CHROME.goIn }));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
@@ -164,7 +156,6 @@ describe('/gatehouse', () => {
     render(
       <Routes>
         <Route path={GATEHOUSE_PATH} element={<GatehousePage />} />
-        <Route path="/recipes" element={<p>Recipes</p>} />
         <Route path="/" element={<p>Home</p>} />
       </Routes>,
       { route: GATEHOUSE_PATH, auth },
@@ -193,11 +184,11 @@ describe('/gatehouse', () => {
     await user.type(prompt, 'say Mellon{Enter}');
     expect(log).toHaveTextContent(TRIGGERS[0]!.text);
 
-    await user.type(prompt, 'n{Enter}');
-    expect(log).toHaveTextContent(ROOMS.courtyard.name);
-    expect(log).not.toHaveTextContent('SPEAK, FRIEND');
+    // Past the gate nothing is built yet, and the game says so.
+    await user.click(screen.getByRole('button', { name: 'north' }));
+    expect(log).toHaveTextContent(SAY.construction);
     await user.type(prompt, '{ArrowUp}');
-    expect(prompt).toHaveValue('n');
+    expect(prompt).toHaveValue('north');
 
     // A new visit starts at the gate again, and finds it open.
     view.unmount();
@@ -206,39 +197,18 @@ describe('/gatehouse', () => {
     expect(screen.getByRole('log')).toHaveTextContent('[Exits: north]');
   });
 
-  it('knocks with a real request and prints its trace', async () => {
-    server.use(
-      http.get('/api/me', () =>
-        HttpResponse.json({}, { headers: { 'server-timing': 'fn;dur=20, db;dur=12' } }),
-      ),
-    );
-    const user = userEvent.setup();
-    play();
-    await user.click(screen.getByRole('button', { name: 'knock' }));
-    expect(await screen.findByText(NARRATION.known)).toBeInTheDocument();
-    expect(screen.getByRole('log')).toHaveTextContent(/GET \/api\/me · 200 in \d+ ms · network/);
-    await user.click(screen.getByRole('button', { name: 'trace' }));
-    expect(screen.getByRole('log')).toHaveTextContent('the undercroft (Aurora): 12 ms');
-  });
-
-  it('tells a stranger so, from the gateway, without a function running', async () => {
-    server.use(
-      http.get('/api/me', () => new HttpResponse('{"message":"Unauthorized"}', { status: 401 })),
-    );
+  it('is open to someone with no session, and "leave" goes back to the site', async () => {
     const user = userEvent.setup();
     play({ signedIn: false });
-    await user.click(screen.getByRole('button', { name: 'knock' }));
-    expect(await screen.findByText(NARRATION.unknown)).toBeInTheDocument();
-    expect(screen.getByRole('log')).toHaveTextContent('answered before any function ran');
+    await user.type(screen.getByLabelText('Command'), 'leave{Enter}');
+    expect(await screen.findByText('Home')).toBeInTheDocument();
   });
+});
 
-  it('walks through a door into the site', async () => {
-    begin({ open: true });
-    const user = userEvent.setup();
-    play();
-    const prompt = screen.getByLabelText('Command');
-    await user.type(prompt, 'n{Enter}e{Enter}enter{Enter}');
-    expect(await screen.findByText('Recipes')).toBeInTheDocument();
+describe('the way in', () => {
+  it('is one quiet link, wherever it is put', () => {
+    render(<GatehouseLink />);
+    expect(screen.getByRole('link', { name: CHROME.link })).toHaveAttribute('href', GATEHOUSE_PATH);
   });
 });
 

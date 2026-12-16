@@ -1,16 +1,10 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
-import { z } from 'zod';
-import { type ApiFetch, createApiClient, type TokenSource } from '@/api/client';
-import { useApi } from '@/api/context';
-import { useAuth } from '@/auth/useAuth';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
-import { device } from '@/group/device';
 import { COMMAND_ID, describe, factsFrom, type Line, suggestions } from '@/lib/gatehouse';
 import { greet, print, run, useSession } from '@/lib/gatehouse-session';
-import { NARRATION, TITLE } from '@/lib/gatehouse-world';
-import { formatMs, getTrace, summarize, useTrace } from '@/lib/trace';
+import { CHROME, NARRATION, TITLE } from '@/lib/gatehouse-world';
+import { formatMs, useTrace } from '@/lib/trace';
 import { cn } from '@/lib/utils';
 
 /**
@@ -26,7 +20,7 @@ export function Gatehouse({
   ready = false,
   className,
 }: {
-  /** The player typed `leave`, or walked through a door into the site. */
+  /** The player typed `leave`. */
   onLeave: () => void;
   /** The player did something: the overlay stops closing itself. */
   onTouch?: () => void;
@@ -36,9 +30,6 @@ export function Gatehouse({
 }) {
   const trace = useTrace();
   const session = useSession();
-  const api = useApi();
-  const { getToken } = useAuth();
-  const navigate = useNavigate();
   const [value, setValue] = useState('');
   const [recalled, setRecalled] = useState<number | null>(null);
   const history = useRef<string[]>([]);
@@ -50,8 +41,7 @@ export function Gatehouse({
 
   // The page arrives with nothing said: describe the room once.
   useEffect(() => {
-    if (session.lines.length === 0)
-      print(describe(session.game, factsFrom(getTrace(), Date.now())));
+    if (session.lines.length === 0) print(describe(session.game));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -67,12 +57,7 @@ export function Gatehouse({
     setRecalled(null);
     setValue('');
     const effect = run(command, facts);
-    if (effect?.kind === 'knock') void knock(api, getToken);
     if (effect?.kind === 'leave') onLeave();
-    if (effect?.kind === 'navigate') {
-      onLeave();
-      void navigate(effect.to);
-    }
   };
 
   // The prompt's vitals. A request out for two seconds is most likely waiting on the database.
@@ -161,7 +146,7 @@ export function Gatehouse({
             setValue(event.target.value);
           }}
           onKeyDown={recall}
-          placeholder="look"
+          placeholder={CHROME.commandPlaceholder}
           autoCapitalize="none"
           autoComplete="off"
           autoCorrect="off"
@@ -172,34 +157,6 @@ export function Gatehouse({
       </form>
     </div>
   );
-}
-
-/**
- * `knock` is a real request: who am I, through whichever door this browser holds a key to.
- * What comes back is said in a line, with the measured trace under it.
- */
-async function knock(api: ApiFetch, getToken: TokenSource) {
-  const token = await getToken();
-  const held = token ? null : device.load();
-  const client = held ? createApiClient(async () => held) : api;
-  const path = held ? '/api/group/me' : '/api/me';
-  const from = Date.now();
-  await client(path, { schema: z.unknown() }).catch(() => undefined);
-  const request = [...getTrace().requests]
-    .reverse()
-    .find((r) => r.path.endsWith(path) && r.startedAt >= from && r.endedAt !== undefined);
-  if (!request) return;
-  const status = request.status ?? 0;
-  const line =
-    status === 200
-      ? NARRATION.known
-      : status === 401 || status === 403
-        ? NARRATION.unknown
-        : NARRATION.silent;
-  print([
-    { kind: 'text', text: line },
-    { kind: 'note', text: summarize(request) },
-  ]);
 }
 
 /**

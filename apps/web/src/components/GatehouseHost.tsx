@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { COMMAND_ID, GATEHOUSE_PATH } from '@/lib/gatehouse';
 import { close, dismiss, touch, useEpisode, watchEpisodes } from '@/lib/gatehouse-episode';
 import { greet } from '@/lib/gatehouse-session';
-import { TITLE } from '@/lib/gatehouse-world';
+import { CHROME, TITLE } from '@/lib/gatehouse-world';
 
 /**
  * The loading screen (docs/DESIGN-VALUES.md "The gatehouse"). Mounted once, above every
@@ -73,11 +73,11 @@ export function GatehouseHost() {
           </h2>
           {phase === 'done' ? (
             <Button variant="accent" size="sm" onClick={close}>
-              Go in
+              {CHROME.goIn}
             </Button>
           ) : (
             <Button variant="ghost" size="sm" onClick={dismiss} className="text-muted">
-              Skip
+              {CHROME.skip}
             </Button>
           )}
         </div>

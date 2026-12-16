@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { describe, factsFrom, type Line } from '@/lib/gatehouse';
+import { describe, type Line } from '@/lib/gatehouse';
 import { getSession, greet, print } from '@/lib/gatehouse-session';
 import { NARRATION } from '@/lib/gatehouse-world';
 import { formatMs, getTrace, type RequestTrace, subscribeTrace } from '@/lib/trace';
@@ -82,8 +82,7 @@ function open() {
   greet(false);
   const state = getTrace();
   const session = getSession();
-  const lines: Line[] =
-    session.lines.length === 0 ? describe(session.game, factsFrom(state, Date.now())) : [];
+  const lines: Line[] = session.lines.length === 0 ? describe(session.game) : [];
   const out = state.requests.some((request) => request.endedAt === undefined);
   lines.push(event(out ? NARRATION.asleep : NARRATION.porter));
   print(lines);

@@ -11,6 +11,7 @@ import { Form } from '@/components/ui/form';
 import { FormRow } from '@/components/ui/form-row';
 import { Input } from '@/components/ui/input';
 import { GATEHOUSE_PATH } from '@/lib/gatehouse';
+import { CHROME } from '@/lib/gatehouse-world';
 
 const emailSchema = z.object({ email: z.email('Enter the email address on the allowlist.') });
 const codeSchema = z.object({ code: z.string().regex(/^\d{6}$/, 'The code is six digits.') });
@@ -145,9 +146,9 @@ export function SignIn({ client = 'web' }: { client?: AuthClient }) {
       )}
 
       <p className="mt-10 text-sm text-muted">
-        Not expected?{' '}
+        {CHROME.signInLead}{' '}
         <Link to={GATEHOUSE_PATH} className="underline underline-offset-2 hover:text-text">
-          Look around the gatehouse
+          {CHROME.signInLink}
         </Link>
         .
       </p>

@@ -9,6 +9,7 @@ import { useAuth } from '@/auth/useAuth';
 import { Alert } from '@/components/Alert';
 import { AppShell } from '@/components/AppShell';
 import { Loading, QueryError } from '@/components/QueryState';
+import { GatehouseLink } from '@/components/GatehouseLink';
 import { GroupNav } from '@/components/GroupNav';
 import { KeepMark } from '@/components/icons';
 import { Button } from '@/components/ui/button';
@@ -120,6 +121,7 @@ export function Landing({ children }: { children: ReactNode }) {
       <KeepMark size={44} className="text-text-strong" />
       <p className="mt-6 font-serif text-[28px] font-medium text-text-strong">The Keep</p>
       {children}
+      <GatehouseLink className="mt-12" />
     </main>
   );
 }

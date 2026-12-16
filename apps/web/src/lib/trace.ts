@@ -179,15 +179,6 @@ export function summarize(request: RequestTrace): string {
   return out.join(' · ');
 }
 
-/** Milliseconds from navigation to the shell's HTML, when the browser will say. */
-export function shellMs(): number | null {
-  const [entry] =
-    typeof performance.getEntriesByType === 'function'
-      ? (performance.getEntriesByType('navigation') as PerformanceNavigationTiming[])
-      : [];
-  return entry && entry.responseEnd > 0 ? entry.responseEnd : null;
-}
-
 /** After this long with no answer, the wait is most likely the database resuming. */
 const PROBABLY_WAKING_MS = 2_000;
 

@@ -179,9 +179,8 @@ group liked the Wheel; this is also the public face, and it should look like the
 who built it.
 
 The database sleeps, so a cold page waits fifteen seconds or more. That wait is the
-**gatehouse**: a small MUD. Reworked the same day, at Tyler's word: the first cut made the
-page load the story and the room a garnish; it is the other way round. The room is the
-thing, and the house waking is heard from it.
+**gatehouse**: a small MUD, one room so far. The room is the thing; the house waking is
+heard from it.
 
 - **When.** Any `Loading` that has been on screen for 1.5 seconds opens it, full-screen,
   over the page. A warm load never sees it. The page loads underneath the whole time.
@@ -191,36 +190,35 @@ thing, and the house waking is heard from it.
   (it says working, not how far), one sentence on why it is slow, and the invitation to
   play meanwhile. Enter, or the one button, goes on to the room. The tower's window is
   dark until the page is ready. The overlay's heading says "Loading your page" for as
-  long as it is, in every room.
-- **A MUD's manners.** A room prints as name, description, `[Exits: ...]`, then what is
-  lying about. Walking into a room clears the screen. `say`, `look`, `examine`, the
-  compass, `take`, `inventory`, `who`. A phone taps commands as chips, which never give
-  an answer away; nobody has to type except to speak.
+  long as it is.
+- **A MUD's manners.** A room prints as name, description, `[Exits: ...]`. Walking into a
+  room clears the screen. `say`, `look`, `examine`, the compass, `who`. A phone taps
+  commands as chips, which never give an answer away; nobody has to type except to speak.
 - **The gate.** The gatehouse has one exit and it is shut. Examining the gate shows what is
   cut into it: SPEAK, FRIEND, AND ENTER. `say mellon` opens it. Solved once, it stays open
-  in that browser. Puzzles are data (`TRIGGERS` and a room's `closed` exits in
-  `lib/gatehouse-world.ts`); more easter eggs are added there, not in the engine.
-- **The rooms** map to the site's places: kitchen is Recipes, scriptorium the commonplace
-  book, hall the group, battlements the Stack page, and the database in the undercroft,
-  as awake as the last request found it. `enter` in a room goes to its page.
+  in that browser.
+- **Under construction.** Past the open gate nothing is written yet, and any way on says
+  so in one line: more rooms are forthcoming. Rooms and puzzles are data in
+  `lib/gatehouse-world.ts` (`ROOMS`, an exit in place of `UNBUILT`, `TRIGGERS`); they are
+  added there, not in the engine.
 - **The house waking** is ambient, the way a MUD echoes weather to a zone: one italic line
-  at a time, in whatever room the player stands, and a bell when the page is ready. The
-  prompt carries the vitals as a MUD's does: `<4.5 s · waking, probably>`, in the accent,
-  then `<page ready>`.
+  at a time, and a bell when the page is ready. The prompt carries the vitals as a MUD's
+  does: `<4.5 s · waking, probably>`, in the accent, then `<page ready>`.
 - **What it says is true.** Every figure is measured: the API reports handler, database
   and resume time in a `Server-Timing` header and the browser times the rest
-  (`lib/trace.ts`). Where it can only infer, it says "probably". `trace` prints the
-  request station by station: Browser, CloudFront · API Gateway, Lambda, Aurora.
+  (`lib/trace.ts`). Where it can only infer, it says "probably". `trace` prints the last
+  slow request station by station: Browser, CloudFront · API Gateway, Lambda, Aurora.
 - **Leaving.** Untouched, it closes itself a beat after the page is ready. Touched, it
   stays until "leave", "Go in" or Escape. "Skip" puts it away for the rest of the wait.
-- **Elsewhere.** `/gatehouse` is the same game, open to anyone, with no session. A
-  backtick outside a field opens it; the sign-in page and the Stack page link to it.
-  There, `knock` sends a real request and prints its trace. It is not a nav place.
+- **The way in, from any ring.** `/gatehouse` is the same game, open to anyone, with no
+  session and no request. One quiet line, "The gatehouse", stands at the foot of every
+  page in The Keep's shell and the group's, and on the group's landing; the sign-in page
+  links to it; a backtick outside a field opens it. It is not a nav place.
 - **Type.** The transcript is Literata at the reading size; the prompt, the exits line,
   what was typed and the figures are mono. The only picture is the title's tower, and it
   is text. No sound. The only movement is the title's bar, which reduced motion stills.
-- **The words** are in `lib/gatehouse-world.ts` and are Tyler's to rewrite; the engine
-  holds none.
+- **The words** are in `lib/gatehouse-world.ts` and are Tyler's to rewrite; the engine and
+  the components hold none.
 
 Never: a figure that was not measured, a progress bar that pretends to know, a delay added
 for effect before a warm page, a chip that solves a puzzle, anything of the gatehouse's

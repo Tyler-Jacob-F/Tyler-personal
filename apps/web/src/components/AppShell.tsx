@@ -25,6 +25,7 @@ import { PlaceLink, SheetRow } from '@/components/nav-parts';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { Button } from '@/components/ui/button';
 import { focusRing } from '@/components/ui/styles';
+import { GatehouseLink } from '@/components/GatehouseLink';
 import { cn } from '@/lib/utils';
 
 /**
@@ -156,6 +157,7 @@ export function AppShell() {
       <main className="flex-1 overflow-y-auto print:overflow-visible">
         <div className="mx-auto max-w-4xl px-4 py-8 md:px-6 md:py-10">
           <Outlet />
+          <GatehouseLink className="mt-16" />
         </div>
       </main>
     </div>
