@@ -11,7 +11,8 @@ import type { DocumentType } from './document.js';
  * from the token once it is done. `write:briefs` left with the brief type (Dec 10, 2026;
  * migration 0010 took it off every token) and `write:quotes` and `write:verses` arrived:
  * an agent may add to the two collections the morning page draws from, never choose the
- * day's draw. A token carries a subset and nothing here grants
+ * day's draw. `write:mealplans` (Dec 19, 2026; docs/phases/05-meals.md) lets an agent
+ * draft a week of meals and tidy its grocery list. A token carries a subset and nothing here grants
  * promotion, member management or token management.
  */
 export const agentScopes = [
@@ -25,6 +26,7 @@ export const agentScopes = [
   'read:members',
   'write:quotes',
   'write:verses',
+  'write:mealplans',
 ] as const;
 export const agentScopeSchema = z.enum(agentScopes);
 export type AgentScope = z.infer<typeof agentScopeSchema>;
@@ -41,6 +43,7 @@ export const writeScopeByType: Record<DocumentType, AgentScope | null> = {
   event: 'write:events',
   quote: 'write:quotes',
   verse: 'write:verses',
+  mealplan: 'write:mealplans',
 };
 
 export function writeScopeFor(type: DocumentType): AgentScope | null {

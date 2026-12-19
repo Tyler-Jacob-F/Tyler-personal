@@ -1,4 +1,5 @@
 import { COMMONPLACE, quotePath, versePath } from '@/lib/commonplace';
+import { MEALS, mealPath } from '@/lib/meals';
 
 /**
  * The nav of docs/DESIGN-VALUES.md: places, not verbs. Admin is appended for the admin
@@ -17,6 +18,7 @@ export interface Place {
 export const PLACES: Place[] = [
   { label: 'Home', to: '/', matches: ['/', '/commonplace'] },
   { label: 'Recipes', to: '/recipes', matches: ['/recipes'] },
+  { label: 'Meals', to: MEALS, matches: [MEALS] },
   { label: 'Writing', to: '/writing', matches: ['/writing'] },
   { label: 'Group', to: '/group', matches: ['/group'] },
 ];
@@ -61,6 +63,8 @@ export const CREATABLE: Creatable[] = [
   // The commonplace book's two; the verse's own screens come first so "New" follows them.
   { type: 'verse', label: 'Verse', to: versePath(), within: `${COMMONPLACE}/verses` },
   { type: 'quote', label: 'Quote', to: quotePath(), within: COMMONPLACE },
+  // One word: the phone's bar has no room for more beside the wordmark.
+  { type: 'mealplan', label: 'Week', to: mealPath('new'), within: MEALS },
 ];
 
 export function currentCreatable(pathname: string): Creatable {

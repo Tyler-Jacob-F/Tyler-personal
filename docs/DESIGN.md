@@ -80,16 +80,17 @@ jsonb diff of `frontmatter`.
 truth for client validation, server validation, the MCP tool definitions, and the
 frontmatter column. Initial types:
 
-| Type     | Frontmatter (beyond body)                         | Default ring | Notes                                                                                        |
-| -------- | ------------------------------------------------- | ------------ | -------------------------------------------------------------------------------------------- |
-| `recipe` | servings, prep/cook minutes, ingredients[], tags  | me           | Versions are the point; public ring renders the current version with a "history" affordance  |
-| `essay`  | title, subtitle, status (draft / revised / final) | me           | Writing lives here; publishing is promotion to public                                        |
-| `note`   | title                                             | me           | Short, informal; the "what I'm working on" feed is notes promoted to public                  |
-| `survey` | questions[] (typed), closes_at, allow_anonymous   | group        | Responses are their own table, keyed by survey document and either a member or a share token |
-| `signup` | slots[] (label, capacity), closes_at              | group        | Dessert sign-ups and the like; claims are rows, not versions                                 |
-| `quote`  | text, author, source                              | me           | Kept by hand or by an agent asked to; the morning page draws one a day by date               |
-| `verse`  | reference (a verse or a range)                    | me           | The text is fetched, never stored; the morning page draws one a day by date                  |
-| `page`   | title                                             | public       | Resume, about, bookstore list; versioned like everything else                                |
+| Type       | Frontmatter (beyond body)                                                       | Default ring | Notes                                                                                                                              |
+| ---------- | ------------------------------------------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `recipe`   | servings, prep/cook minutes, ingredients[], tags                                | me           | Versions are the point; public ring renders the current version with a "history" affordance                                        |
+| `essay`    | title, subtitle, status (draft / revised / final)                               | me           | Writing lives here; publishing is promotion to public                                                                              |
+| `note`     | title                                                                           | me           | Short, informal; the "what I'm working on" feed is notes promoted to public                                                        |
+| `survey`   | questions[] (typed), closes_at, allow_anonymous                                 | group        | Responses are their own table, keyed by survey document and either a member or a share token                                       |
+| `signup`   | slots[] (label, capacity), closes_at                                            | group        | Dessert sign-ups and the like; claims are rows, not versions                                                                       |
+| `quote`    | text, author, source                                                            | me           | Kept by hand or by an agent asked to; the morning page draws one a day by date                                                     |
+| `verse`    | reference (a verse or a range)                                                  | me           | The text is fetched, never stored; the morning page draws one a day by date                                                        |
+| `mealplan` | weekOf, dinners[7] (dishes, note), breakfast[], lunch[], staples[], groceries[] | me           | One per week; the grocery list is a snapshot saved with the plan, never a pantry; the read view prints as the sheet for the fridge |
+| `page`     | title                                                                           | public       | Resume, about, bookstore list; versioned like everything else                                                                      |
 
 **Members and agents** are separate tables. `member`: email, role (admin / group),
 display name. `agent_token`: name, hashed secret, scopes[], last_used_at, revoked_at. A
@@ -181,7 +182,7 @@ middleware resolves identity, a second resolves permission.
 | `agents` | Named agent tokens        | `Authorization: Bearer <token>`, hashed at rest, presented to the MCP server or API directly    | Only the scopes on the token; never promotion to `public`, never member or token management           |
 
 **Agent scopes** are verbs on types: `read:documents`, `write:recipes`, `write:quotes`,
-`write:verses`, `write:notes`, `read:reading`. A token might carry `write:quotes read:documents`.
+`write:verses`, `write:mealplans`, `write:notes`, `read:reading`. A token might carry `write:quotes read:documents`.
 A token for a Claude Code session working on recipes carries `write:recipes`. Scopes are
 checked after identity and before any handler logic. Every version an agent writes records
 the token name as `author`, and the admin UI lists recent agent activity separately from
@@ -214,10 +215,11 @@ _Six phases, each live at the domain before the next begins._
 | Phase 2 · Agents      | Agent tokens with scopes, MCP server on Lambda, brief type, agent activity in the admin UI        | Claude saves a recipe through MCP                 |
 | Phase 3 · Face        | The design values as tokens, dark and light, type, nav, recipe taxonomy, search, the morning page | The morning page, in the dark palette, on a phone |
 | Phase 4 · Group       | Group ring, members as entities, the group link, sign-ups, questions, calendar                    | The small group signs up for a real Thursday      |
-| Phase 5 · Public face | Public read API, resume page, essays and notes feeds                                              | Resume and an essay are public                    |
-| Phase 6 · Feeds       | Hardcover ingest, Ishar status, calendar sync, whatever earns its place                           | The reading feed updates without you              |
+| Phase 5 · Meals       | The week's meal plan, recipes onto nights, a snapshot grocery list, the sheet for the fridge      | A week planned, printed and shopped from          |
+| Phase 6 · Public face | Public read API, resume page, essays and notes feeds                                              | Resume and an essay are public                    |
+| Phase 7 · Feeds       | Hardcover ingest, Ishar status, calendar sync, whatever earns its place                           | The reading feed updates without you              |
 
-roadmap · 7 phases, a gate on each
+roadmap · 8 phases, a gate on each
 
 Each phase is its own Claude Code directive and its own set of PRs; a phase is done when
 its gate is true in production, not when the code merges. (Oct 30, 2026: a Face phase was
@@ -226,7 +228,11 @@ everyone else visits; the design values it applies are in `docs/DESIGN-VALUES.md
 and Public face each moved one later. Oct 31, 2026: the Group gate became a real sign-up
 with names on it, since there is no survey to ask yet, and members enter by a group link
 and claim a name rather than by Cognito; co-leads still sign in. `docs/phases/04-group.md`
-records the conversation.)
+records the conversation. Dec 19, 2026: a Meals phase was inserted after Group, since
+planning the week's dinners and shopping from the plan is a thing Tyler does weekly and
+the recipes were already here; Public face and Feeds each moved one later.
+`docs/phases/05-meals.md` records the conversation. The phase paragraphs below keep their
+original numbering.)
 
 **Phase 0** is deliberately small and teaches the most AWS per hour. It includes the CDK
 bootstrap, a `cdk diff` check on PRs, the GitHub OIDC role, the billing alarm, and the

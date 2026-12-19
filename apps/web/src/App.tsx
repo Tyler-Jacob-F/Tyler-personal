@@ -19,6 +19,9 @@ import { GuidePage } from '@/routes/group/GuidePage';
 import { MembersPage } from '@/routes/group/MembersPage';
 import { SignupsPage } from '@/routes/group/SignupsPage';
 import { Home } from '@/routes/home/Home';
+import { GroceriesPage } from '@/routes/meals/GroceriesPage';
+import { MealPlanEditor } from '@/routes/meals/MealPlanEditor';
+import { MealsPage } from '@/routes/meals/MealsPage';
 import { NotYet } from '@/routes/NotYet';
 import { RecipeDetail } from '@/routes/recipes/RecipeDetail';
 import { RecipeDiff } from '@/routes/recipes/RecipeDiff';
@@ -86,7 +89,12 @@ function AppRoutes() {
           <Route path="/recipes/:id/edit" element={<RecipeEditor />} />
           <Route path="/recipes/:id/history" element={<RecipeHistory />} />
           <Route path="/recipes/:id/diff" element={<RecipeDiff />} />
-          <Route path="/writing" element={<NotYet place="Writing" phase="Phase 5" />} />
+          <Route path="/meals" element={<MealsPage />} />
+          <Route path="/meals/new" element={<MealPlanEditor />} />
+          <Route path="/meals/:id" element={<MealsPage />} />
+          <Route path="/meals/:id/edit" element={<MealPlanEditor />} />
+          <Route path="/meals/:id/groceries" element={<GroceriesPage />} />
+          <Route path="/writing" element={<NotYet place="Writing" phase="Phase 6" />} />
           <Route path="/stack" element={<StackPage />} />
           <Route path="/admin/tokens" element={<TokensPage />} />
           <Route path="/admin/activity" element={<ActivityPage />} />

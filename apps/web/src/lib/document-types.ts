@@ -1,5 +1,6 @@
 import type { DocumentType } from '@the-keep/shared';
 import { quotePath, versePath } from '@/lib/commonplace';
+import { mealPath } from '@/lib/meals';
 
 /**
  * What the web app knows about each document type beyond its schema: the word for it,
@@ -20,6 +21,7 @@ export const documentTypeInfo: Record<DocumentType, TypeInfo> = {
   event: { label: 'Event', path: () => '/group/calendar', newPath: '/group/calendar/new' },
   quote: { label: 'Quote', path: quotePath, newPath: quotePath() },
   verse: { label: 'Verse', path: versePath, newPath: versePath() },
+  mealplan: { label: 'Meal plan', path: mealPath, newPath: mealPath('new') },
 };
 
 function isKnown(type: string): type is DocumentType {

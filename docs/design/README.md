@@ -71,3 +71,16 @@ and the day's shape.
 - `morning-dark-phone.png`, `morning-light-phone.png`, `morning-dark-desktop.png`,
   `morning-light-desktop.png`: the date, the day's passage, the day's quote
 - `commonplace-dark-phone.png`: the two collections
+
+## Present (Dec 19, 2026): meals
+
+Screenshots of the built screens with sample data (a Christmas week that is nobody's real
+plan), as with the Dec 10 morning page. The mock they were built from was a Claude Design
+canvas Tyler approved in the session that wrote `docs/phases/05-meals.md`; these replace
+it as the reference.
+
+- `meals-dark-desktop.png`, `meals-light-phone.png`: the week, read
+- `meals-sheet.png`: the same page on paper, the sheet for the fridge (page one; the list
+  of what is left to buy follows on page two)
+- `meals-plan-dark-desktop.png`: planning, with the picker open on Tuesday
+- `meals-groceries-dark-phone.png`: the grocery list, some of it struck

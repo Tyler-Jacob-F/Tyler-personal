@@ -27,13 +27,17 @@ export const documentKeys = {
     [...documentKeys.all, 'diff', id, from, to] as const,
 };
 
-/** The newest documents of a type; `limit` when a screen needs more than the server's default 50. */
-export function useDocuments(type: string, limit?: number) {
+/**
+ * The newest documents of a type; `limit` when a screen needs more than the server's
+ * default 50, `enabled` false to hold the request until something asks for it.
+ */
+export function useDocuments(type: string, limit?: number, enabled = true) {
   const api = useApi();
   return useQuery({
     queryKey: documentKeys.list(type, limit),
     queryFn: () =>
       api('/api/documents', { schema: listDocumentsResponseSchema, query: { type, limit } }),
+    enabled,
   });
 }
 
@@ -99,6 +103,17 @@ export function useCreateVersion(id: string, api?: ApiFetch) {
   return useMutation({
     mutationFn: (body: CreateVersionRequest) =>
       fetch(`/api/documents/${id}/versions`, { method: 'POST', body, schema: versionSchema }),
+    onSuccess: invalidate,
+  });
+}
+
+/** A version for whichever document is named at the call: the recipe page adds to a week it picks. */
+export function useAppendVersion() {
+  const api = useApi();
+  const invalidate = useInvalidateAll();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: CreateVersionRequest }) =>
+      api(`/api/documents/${id}/versions`, { method: 'POST', body, schema: versionSchema }),
     onSuccess: invalidate,
   });
 }

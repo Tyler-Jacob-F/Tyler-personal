@@ -10,6 +10,7 @@ export * from './types/base.js';
 export * from './types/event.js';
 export * from './types/guide.js';
 export * from './types/liturgy.js';
+export * from './types/mealplan.js';
 export * from './types/quote.js';
 export * from './types/recipe-taxonomy.js';
 export * from './types/recipe.js';

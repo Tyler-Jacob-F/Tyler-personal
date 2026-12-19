@@ -1,16 +1,10 @@
-import { type RecipeFrontmatter, recipeFrontmatterSchema, type Version } from '@the-keep/shared';
-import { frontmatterOf, titleOf } from '@/lib/frontmatter';
+import type { RecipeFrontmatter, Version } from '@the-keep/shared';
+import { titleOf } from '@/lib/frontmatter';
+import { minutes, recipeOf } from '@/lib/recipes';
 import { plainText } from '@/lib/share';
 
-export const recipeOf = frontmatterOf(recipeFrontmatterSchema);
-
-/** "40 min", "2 h", "2 h 30 min", in tabular figures where it is shown. */
-export function minutes(total: number): string {
-  const h = Math.floor(total / 60);
-  const m = total % 60;
-  if (h === 0) return `${m} min`;
-  return m === 0 ? `${h} h` : `${h} h ${m} min`;
-}
+// Shared with the meal planner since Dec 19, 2026; re-exported so this folder's imports stand.
+export { minutes, recipeOf };
 
 /** The facts line under the title: Active, Total and Serves, in that order, only the ones the version has. */
 export function recipeFacts(r: RecipeFrontmatter | null): Array<[string, string]> {
