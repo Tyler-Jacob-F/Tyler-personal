@@ -12,4 +12,5 @@ export const scopeDescriptions: Record<AgentScope, string> = {
   'read:members': 'Read the group directory, to match names to members (the seed only)',
   'write:quotes': 'Add quotes to the commonplace book, which the morning page draws from',
   'write:verses': 'Add passages of Scripture to the commonplace book, by reference',
+  'write:mealplans': 'Draft a week of meals and tidy its grocery list',
 };

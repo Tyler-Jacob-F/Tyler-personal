@@ -31,7 +31,7 @@ import {
 import { listMembersFor } from '../services/members.js';
 
 export const SERVER_NAME = 'the-keep';
-export const SERVER_VERSION = '0.7.0';
+export const SERVER_VERSION = '0.8.0';
 
 const idField = z
   .uuid()
@@ -55,6 +55,10 @@ const instructions = [
   'A quote or a verse is added only when Tyler asks for that one to be kept: the words exactly,',
   'no guessed attribution, and for a verse the reference alone, never its text. The morning',
   'page draws one of each a day by date, in code; no tool chooses or changes the day’s draw.',
+  'A mealplan is one week of meals, one document per week: with write:mealplans you may draft',
+  'a week from the recipes The Keep has (seven dinners, short lists for breakfast and lunch)',
+  'and tidy its grocery list, which is a snapshot saved with the plan. There is no pantry:',
+  'never track or guess what is on hand, and keep every line Tyler has struck as struck.',
 ].join(' ');
 
 /** A model-sized view of a document: identity and the current version's facts, not its body. */

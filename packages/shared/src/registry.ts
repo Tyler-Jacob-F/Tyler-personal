@@ -4,6 +4,7 @@ import type { FrontmatterBase } from './types/base.js';
 import { eventFrontmatterSchema } from './types/event.js';
 import { guideFrontmatterSchema } from './types/guide.js';
 import { liturgyFrontmatterSchema } from './types/liturgy.js';
+import { mealPlanFrontmatterSchema } from './types/mealplan.js';
 import { quoteFrontmatterSchema } from './types/quote.js';
 import { recipeTagsSchema, recipeTaxonomyGuide } from './types/recipe-taxonomy.js';
 import { recipeFrontmatterSchema } from './types/recipe.js';
@@ -130,6 +131,34 @@ const registry: Record<DocumentType, TypeDefinition> = {
       'to the reference. The body is an optional note on why it was kept. One document per ' +
       'passage: list_documents with type verse first. Only add a passage Tyler asks you to ' +
       'keep.',
+  },
+  mealplan: {
+    schema: mealPlanFrontmatterSchema,
+    tags: tagsSchema,
+    defaultRing: 'me',
+    guide:
+      'mealplan: one week of meals for Tyler’s household. frontmatter is { weekOf, dinners, ' +
+      'breakfast, lunch, staples, groceries, title? }: weekOf is the first day of the week ' +
+      '(YYYY-MM-DD; a Sunday unless the last plan started on another day, in which case ' +
+      'follow it: the next week is the last weekOf plus seven days). dinners is exactly seven ' +
+      'nights in order from weekOf, each { dishes, note? }: dishes is a short list of ' +
+      '{ text, recipe? }, the main first, where recipe is the id of a recipe document and ' +
+      'text its title as list_documents gives it, or text alone for anything that is not a ' +
+      'recipe ("Leftovers", "rice", "Out"); an unplanned night is { dishes: [] }; note is one ' +
+      'line for the fridge ("Busy evening: in the oven by 5:15"). breakfast and lunch are ' +
+      'short lists of dishes on offer that week, not one per day. staples are the lines ' +
+      'bought every week ("Milk", "Eggs"). groceries is the shopping list, a snapshot saved ' +
+      'with the plan: a list of { text, group?, recipe?, have } where text is one line with ' +
+      'its amount in the words, group the heading it sits under (a recipe’s title, ' +
+      '"Staples", an aisle), recipe the id of the recipe it came from and have true once ' +
+      'Tyler has struck it as already in the kitchen. Prefer recipes The Keep already has ' +
+      '(search_documents with type recipe; the effort:weeknight and flag:kid-approved tags ' +
+      'help) and never invent a recipe id. When asked to tidy the grocery list you may merge ' +
+      'lines for the same thing and regroup them, keeping every have that is true; do not ' +
+      'track a pantry or guess what is on hand. Leave breakfast, lunch and staples as the ' +
+      'last week had them unless asked. Title defaults to "Week of <date>". The body is ' +
+      'unused. One document per week: list_documents with type mealplan first and add a ' +
+      'version to that week’s if it exists.',
   },
 };
 

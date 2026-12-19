@@ -1,4 +1,16 @@
 import {
+  buildGroceries,
+  currentPlan,
+  DEFAULT_WEEK_START,
+  dishSchema,
+  groceryCounts,
+  MEALPLAN_NIGHTS,
+  mealPlanFrontmatterSchema,
+  nextWeekOf,
+  planDates,
+  plannedRecipes,
+  type RecipeLines,
+  STAPLES_GROUP,
   agentScopes,
   agentScopeSchema,
   agentTokenNameSchema,
@@ -456,6 +468,7 @@ describe('agent scopes and tokens', () => {
       'read:members',
       'write:quotes',
       'write:verses',
+      'write:mealplans',
     ]);
     expect(agentScopeSchema.safeParse('write:documents').success).toBe(false);
   });
@@ -705,6 +718,7 @@ describe('the group’s types', () => {
       'event',
       'quote',
       'verse',
+      'mealplan',
     ]);
     for (const type of ['guide', 'liturgy', 'signup', 'event'] as const) {
       expect(schemaFor(type).defaultRing).toBe('group');
@@ -721,5 +735,141 @@ describe('the group’s types', () => {
       title: 'x',
       date: '2026-11-05',
     });
+  });
+});
+
+describe('mealplan frontmatter', () => {
+  const chiliId = '0b0f3c1e-5a57-4f0e-9d4e-2f4f4a3f9a01';
+  const skilletId = '0b0f3c1e-5a57-4f0e-9d4e-2f4f4a3f9a02';
+  const goneId = '0b0f3c1e-5a57-4f0e-9d4e-2f4f4a3f9a03';
+  const nights = (first: unknown) => [first, ...Array.from({ length: 6 }, () => ({}))];
+
+  it('is a week from its date: seven nights, short lists, and a title no one types', () => {
+    const plan = mealPlanFrontmatterSchema.parse({ weekOf: '2026-12-20' });
+    expect(plan.title).toBe('Week of 20 December 2026');
+    expect(plan.dinners).toHaveLength(MEALPLAN_NIGHTS);
+    expect(plan.dinners.every((night) => night.dishes.length === 0)).toBe(true);
+    expect(plan).toMatchObject({ breakfast: [], lunch: [], staples: [], groceries: [] });
+    expect(planDates('2026-12-28')).toEqual([
+      '2026-12-28',
+      '2026-12-29',
+      '2026-12-30',
+      '2026-12-31',
+      '2027-01-01',
+      '2027-01-02',
+      '2027-01-03',
+    ]);
+    expect(mealPlanFrontmatterSchema.safeParse({ weekOf: 'Sunday' }).success).toBe(false);
+    expect(mealPlanFrontmatterSchema.safeParse({ weekOf: '2026-12-20', dinners: [] }).success).toBe(
+      false,
+    );
+  });
+
+  it('takes a dish as a recipe with its title, or as plain words, even a bare string', () => {
+    const plan = mealPlanFrontmatterSchema.parse({
+      weekOf: '2026-12-20',
+      dinners: nights({
+        dishes: [{ text: ' Cookoff chili ', recipe: chiliId }, 'rice'],
+        note: 'Double batch.',
+      }),
+      lunch: ['Leftovers'],
+    });
+    expect(plan.dinners[0]).toEqual({
+      dishes: [{ text: 'Cookoff chili', recipe: chiliId }, { text: 'rice' }],
+      note: 'Double batch.',
+    });
+    expect(plan.lunch).toEqual([{ text: 'Leftovers' }]);
+    expect(dishSchema.safeParse({ text: 'x', recipe: 'chili' }).success).toBe(false);
+    expect(dishSchema.safeParse('  ').success).toBe(false);
+  });
+
+  it('opens on the week that holds today, the newer of two that overlap, else the next ahead', () => {
+    const weeks = [{ weekOf: '2026-12-13' }, { weekOf: '2026-12-20' }, { weekOf: '2026-12-26' }];
+    expect(currentPlan(weeks, '2026-12-19')?.weekOf).toBe('2026-12-13');
+    expect(currentPlan(weeks, '2026-12-20')?.weekOf).toBe('2026-12-20');
+    // Saturday the 26th is the last day of one week and the first of the next, the week the start moved.
+    expect(currentPlan(weeks, '2026-12-26')?.weekOf).toBe('2026-12-26');
+    expect(currentPlan([{ weekOf: '2026-12-20' }], '2026-12-19')?.weekOf).toBe('2026-12-20');
+    expect(currentPlan(weeks, '2027-02-01')).toBeNull();
+    expect(currentPlan([], '2026-12-19')).toBeNull();
+  });
+
+  it('starts a first week on Sunday and every later one a week after the last, whatever day that was', () => {
+    expect(DEFAULT_WEEK_START).toBe(0);
+    expect(nextWeekOf([], '2026-12-19')).toBe('2026-12-20');
+    expect(nextWeekOf([], '2026-12-20')).toBe('2026-12-20');
+    expect(nextWeekOf([], '2026-12-19', 6)).toBe('2026-12-19');
+    expect(nextWeekOf(['2026-12-13', '2026-12-20'], '2026-12-22')).toBe('2026-12-27');
+    // The shopping day moved to Saturday once; the weeks after follow it.
+    expect(nextWeekOf(['2026-12-20', '2026-12-26'], '2026-12-28')).toBe('2027-01-02');
+    // Three weeks skipped: the rhythm holds and the new week is not in the past.
+    expect(nextWeekOf(['2026-11-22'], '2026-12-19')).toBe('2026-12-13');
+  });
+
+  it('builds the grocery list from the planned recipes and the staples, keeping strikes and extras', () => {
+    const recipes: Record<string, RecipeLines> = {
+      [chiliId]: {
+        title: 'Cookoff chili',
+        ingredients: [
+          { heading: 'Meats', items: ['2 lb chuck roast', '1 lb ground pork'] },
+          { heading: null, items: ['6 cloves garlic'] },
+        ],
+      },
+      [skilletId]: {
+        title: 'Creamy garlic chicken skillet',
+        ingredients: [{ heading: null, items: ['6 cloves garlic'] }],
+      },
+    };
+    const plan = mealPlanFrontmatterSchema.parse({
+      weekOf: '2026-12-20',
+      dinners: [
+        { dishes: [{ text: 'Chili', recipe: chiliId }, 'cornbread'] },
+        { dishes: [{ text: 'Creamy garlic chicken skillet', recipe: skilletId }] },
+        { dishes: [{ text: 'Chili', recipe: chiliId }] },
+        {
+          dishes: [
+            { text: 'A recipe since deleted', recipe: '0b0f3c1e-5a57-4f0e-9d4e-2f4f4a3f9a03' },
+          ],
+        },
+        {},
+        {},
+        {},
+      ],
+      staples: ['Milk', 'Coffee'],
+      groceries: [
+        { text: '6 cloves garlic', group: 'Cookoff chili', recipe: chiliId, have: true },
+        { text: 'Something no longer planned', group: 'Old soup', recipe: skilletId, have: true },
+        { text: 'Coffee', group: 'Staples', have: true },
+        { text: 'Wrapping paper' },
+      ],
+    });
+    // Each recipe once, in the order it is first planned; the deleted one is still planned.
+    expect(plannedRecipes(plan).map((dish) => dish.recipe)).toEqual([chiliId, skilletId, goneId]);
+    const list = buildGroceries(plan, (id) => recipes[id]);
+    expect(list).toEqual([
+      { text: '2 lb chuck roast', group: 'Cookoff chili', recipe: chiliId, have: false },
+      { text: '1 lb ground pork', group: 'Cookoff chili', recipe: chiliId, have: false },
+      { text: '6 cloves garlic', group: 'Cookoff chili', recipe: chiliId, have: true },
+      // The same words under another recipe are another line, bought or not on its own.
+      {
+        text: '6 cloves garlic',
+        group: 'Creamy garlic chicken skillet',
+        recipe: skilletId,
+        have: false,
+      },
+      { text: 'Milk', group: STAPLES_GROUP, have: false },
+      { text: 'Coffee', group: STAPLES_GROUP, have: true },
+      { text: 'Wrapping paper', have: false },
+    ]);
+    expect(groceryCounts(list)).toEqual({ toBuy: 5, onHand: 2 });
+  });
+
+  it('is registered in the me ring with its own write scope and a guide', () => {
+    expect(schemaFor('mealplan').defaultRing).toBe('me');
+    expect(schemaFor('mealplan').guide).toMatch(/^mealplan: /);
+    expect(writeScopeFor('mealplan')).toBe('write:mealplans');
+    expect(parseFrontmatter('mealplan', { weekOf: '2027-01-03' }).title).toBe(
+      'Week of 3 January 2027',
+    );
   });
 });

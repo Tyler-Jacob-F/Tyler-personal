@@ -22,7 +22,7 @@ describe('the top bar', () => {
       within(places)
         .getAllByRole('link')
         .map((a) => a.textContent),
-    ).toEqual(['Home', 'Recipes', 'Writing', 'Group']);
+    ).toEqual(['Home', 'Recipes', 'Meals', 'Writing', 'Group']);
     expect(within(places).getByRole('link', { name: 'Writing' })).toHaveAttribute(
       'aria-current',
       'page',
@@ -53,7 +53,7 @@ describe('the top bar', () => {
     const places = screen.getByRole('navigation', { name: 'Places' });
     await screen.findByRole('heading', { name: 'Writing' });
     expect(within(places).queryByRole('button', { name: 'Admin' })).toBeNull();
-    expect(within(places).getAllByRole('link')).toHaveLength(4);
+    expect(within(places).getAllByRole('link')).toHaveLength(5);
   });
 
   it('opens the Admin menu with the owner-only places and their hints', async () => {
@@ -80,7 +80,7 @@ describe('the top bar', () => {
     render(<App />, { route: '/recipes' });
     await user.click(screen.getByRole('link', { name: 'Writing' }));
     expect(await screen.findByRole('heading', { name: 'Writing' })).toBeInTheDocument();
-    expect(screen.getByText(/Not yet\. Phase 5\./)).toBeInTheDocument();
+    expect(screen.getByText(/Not yet\. Phase 6\./)).toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'Group' }));
     expect(await screen.findByRole('article', { name: 'Group' })).toBeInTheDocument();
     // The admin keeps The Keep's nav and gets the group's places as a second row.
@@ -158,6 +158,7 @@ describe('the phone sheet', () => {
     ).toEqual([
       'Home',
       'Recipes',
+      'Meals',
       'Writing',
       'Group',
       'Tokensagents, scopes',

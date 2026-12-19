@@ -5,6 +5,8 @@ import {
   closesLine,
   dayHeading,
   dayLine,
+  dayNumber,
+  dayRange,
   dates,
   fromDateTimeInput,
   localDateTimeInput,
@@ -13,7 +15,10 @@ import {
   shortDay,
   todayIso,
   versionLine,
+  weekdayName,
+  weekdayShort,
   whenLine,
+  yearOf,
 } from '@/lib/dates';
 import { documentTypeInfo, pathFor, typeLabel } from '@/lib/document-types';
 import { frontmatterOf, titleOf } from '@/lib/frontmatter';
@@ -30,6 +35,15 @@ describe('dates', () => {
     expect(whenLine('2026-11-07')).toBe('Saturday 7 November');
     expect(shortDay('2026-10-14', new Date('2026-06-01'))).toBe('14 Oct');
     expect(shortDay('2025-10-14', new Date('2026-06-01'))).toBe('14 Oct 2025');
+  });
+
+  it('names the nights of a week and the run of days it covers, the month said once when shared', () => {
+    expect(weekdayShort('2026-12-20')).toBe('Sun');
+    expect(weekdayName('2026-12-26')).toBe('Saturday');
+    expect(dayNumber('2026-12-05')).toBe(5);
+    expect(dayRange('2026-12-20', '2026-12-26')).toBe('20 – 26 December');
+    expect(dayRange('2026-12-27', '2027-01-02')).toBe('27 December – 2 January');
+    expect(yearOf('2027-01-02')).toBe(2027);
   });
 
   it('keeps one 12-hour clock', () => {
@@ -77,6 +91,8 @@ describe('document types', () => {
     expect(pathFor('liturgy', 'l1')).toBe('/group/guide');
     expect(pathFor('signup', 's1')).toBe('/group/signups/s1');
     expect(pathFor('event', 'e1')).toBe('/group/calendar');
+    expect(pathFor('mealplan', 'm1')).toBe('/meals/m1');
+    expect(documentTypeInfo.mealplan.newPath).toBe('/meals/new');
     expect(pathFor('essay', 'x')).toBe('/');
     expect(typeLabel('signup')).toBe('Sign-up');
     expect(typeLabel('essay')).toBe('essay');
@@ -84,6 +100,7 @@ describe('document types', () => {
       'event',
       'guide',
       'liturgy',
+      'mealplan',
       'quote',
       'recipe',
       'signup',

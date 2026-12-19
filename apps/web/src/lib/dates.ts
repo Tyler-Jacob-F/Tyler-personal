@@ -100,6 +100,33 @@ export const dayLine = (date: string) => longDay(date).replace(',', '');
 /** "5 November": the date without its weekday, for a heading whose eyebrow already says Thursday. */
 export const dateLine = (date: string) => dayLine(date).replace(/^\S+ /, '');
 
+const weekdayShortFormat = new Intl.DateTimeFormat('en-US', { weekday: 'short', ...utc });
+/** "Sun": a night of the meal plan, beside its number. */
+export const weekdayShort = (date: string) => weekdayShortFormat.format(day(date));
+
+/** "Sunday": the same night spelled out, for the printed sheet and for labels. */
+export const weekdayName = (date: string) => weekday.format(day(date));
+
+/** The day of the month, 1–31. */
+export const dayNumber = (date: string) => day(date).getUTCDate();
+
+const monthName = new Intl.DateTimeFormat('en-GB', { month: 'long', ...utc });
+/**
+ * "20 – 26 December", "28 December – 3 January": a run of days, the month said once when
+ * it is shared. The meal plan's heading.
+ */
+export function dayRange(from: string, to: string): string {
+  const a = day(from);
+  const b = day(to);
+  const end = `${b.getUTCDate()} ${monthName.format(b)}`;
+  return a.getUTCMonth() === b.getUTCMonth() && a.getUTCFullYear() === b.getUTCFullYear()
+    ? `${a.getUTCDate()} – ${end}`
+    : `${a.getUTCDate()} ${monthName.format(a)} – ${end}`;
+}
+
+/** The year a calendar date falls in. */
+export const yearOf = (date: string) => day(date).getUTCFullYear();
+
 /** A calendar date some days on. */
 export function addDays(date: string, days: number): string {
   const at = day(date);

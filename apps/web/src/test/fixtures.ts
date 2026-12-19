@@ -133,9 +133,9 @@ export const tokens: Record<'importer' | 'cowork', AgentToken> = {
 
 const QUOTE_ID = '6b2c6a6e-3b6e-4b2e-9a6e-2c6a6e3b6e4b';
 
-/** A kept document of either collection, with the note as its body. */
+/** A one-version document in the me ring: a kept quote or verse with its note as the body, or a week of meals. */
 function keptDoc(
-  type: 'quote' | 'verse',
+  type: 'quote' | 'verse' | 'mealplan',
   id: string,
   frontmatter: Record<string, unknown>,
   note = '',
@@ -188,6 +188,16 @@ export function quoteDoc(
   note = '',
 ): DocumentWithVersion {
   return keptDoc('quote', id, frontmatter, note);
+}
+
+export const MEALPLAN_ID = 'ab2c6a6e-3b6e-4b2e-9a6e-2c6a6e3b6e4b';
+
+/** A week of meals as the API returns it; the frontmatter is given whole. */
+export function mealPlanDoc(
+  frontmatter: Record<string, unknown>,
+  id = MEALPLAN_ID,
+): DocumentWithVersion {
+  return keptDoc('mealplan', id, frontmatter);
 }
 
 /** Philippians 4:8 as `/api/passages` answers it in the ESV. */

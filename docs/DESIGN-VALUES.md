@@ -104,7 +104,7 @@ icon font, no emoji. No UI library, icon package or CSS framework beyond Tailwin
 ## Nav
 
 A top bar, 56px, not a sidebar. Wordmark "The Keep" in Literata 20/500. Places: Home,
-Recipes, Writing, Group, Admin (Tokens, Activity) gated by role. Search reachable from
+Recipes, Meals (Dec 19, 2026), Writing, Group, Admin (Tokens, Activity) gated by role. Search reachable from
 anywhere (⌘K on desktop; a field at the top of the phone sheet). "New" knows the current
 type ("New recipe" on Recipes) with a split caret for other types. Theme toggle. Sign out.
 On the phone the bar collapses to wordmark, search, New, and a menu button that opens a
@@ -245,6 +245,28 @@ screen per mode per width (`<screen>-<mode>-<width>.png`, for example
    Literata 19, facets in `muted` 13, total time right-aligned in tabular figures, a small
    check for proven.
 4. **Nav:** as above; phone collapsed and open.
+5. **Meals** (`/meals`, Dec 19, 2026; `docs/phases/05-meals.md`): the week, read. An
+   eyebrow ("This week", "Coming up") over the run of days in Literata ("20 – 26
+   December"); the seven dinners as a list with hairlines, not cards: the weekday in
+   semibold `text` with its number in `muted`, the dishes in Literata 20 on one line with
+   a middle dot between them (a recipe is a link in `text-strong`, plain words are
+   `text`), the night's note under them in italic `muted`, the main's total time
+   right-aligned in tabular figures. Breakfast and Lunch beside the dinners by flex-wrap,
+   each an eyebrow over a short list in Literata 17; a quiet card leads to the grocery
+   list. "Edit week" is the page's one accented control. **On paper** the same page is the
+   sheet for the fridge: the controls and the card go, the weekdays are spelled out, the
+   dishes rise to 22, Breakfast and Lunch sit side by side under the dinners, the eyebrow
+   says "This week", and what is left to buy follows on a second page in two columns with
+   a box to tick beside each line.
+6. **Plan the week** (`/meals/new`, `/meals/:id/edit`): the start date as a field; each
+   night a row of what is on it (a recipe in `border-strong`, plain words in italic, each
+   with its ×) and "+ Add", which opens one panel under the night: a search field, four
+   quick filter chips, recipes as rows with facets and "last planned 13 Dec" in `muted`,
+   the words themselves as the last row, and the night's note. Save is the one accent.
+7. **Groceries** (`/meals/:id/groceries`): one column. "17 to buy · 5 on hand" under the
+   title; the list under its recipes in Literata 18, each saying the nights it is for,
+   then Staples, then Extras; every line a 44px row with a real checkbox, struck through
+   in `muted` once it is on hand. "Save the list" is the accent.
 
 One breakpoint. Where possible, use flex-wrap with a minimum basis rather than a media
 query (ingredients beside method; filters beside results).

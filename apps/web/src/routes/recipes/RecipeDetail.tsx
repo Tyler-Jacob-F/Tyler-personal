@@ -2,6 +2,7 @@ import { recipeFacetNames, recipeTagsOf, valueLabel } from '@the-keep/shared';
 import { useMemo } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useDeleteDocument, useDocument } from '@/api/documents';
+import { AddToWeek } from '@/components/AddToWeek';
 import { ConfirmButton } from '@/components/ConfirmDialog';
 import { CheckIcon } from '@/components/icons';
 import { Loading, QueryError } from '@/components/QueryState';
@@ -30,7 +31,7 @@ const loadPdf = () => import('@/routes/recipes/recipe-pdf');
  * in italic, provenance, facets as quiet chips, the times in tabular figures with Proven
  * or Untested beside them, ingredient groups beside the method by flex-wrap, "Changed in
  * vN", and the version line with History as the page's one accented element. Share sits
- * beside Edit; in print the controls, the aside and the nav go, leaving the recipe on paper.
+ * beside Edit, and Add to a week puts the recipe on a night of the meal plan; in print the controls, the aside and the nav go, leaving the recipe on paper.
  */
 export function RecipeDetail() {
   const { id = '' } = useParams();
@@ -79,7 +80,8 @@ export function RecipeDetail() {
           >
             <span aria-hidden="true">‹</span> Recipes
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <AddToWeek recipeId={document.id} title={title} />
             <ShareMenu title={title} text={recipeText(version)} pdf={pdf} />
             <Button asChild size="sm">
               <Link to={`/recipes/${document.id}/edit`}>Edit</Link>

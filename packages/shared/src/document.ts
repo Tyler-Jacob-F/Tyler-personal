@@ -10,7 +10,8 @@ export type Ring = z.infer<typeof ringSchema>;
  * `questions` (Oct 2026) became `guide` in the Phase 4 refresh (Nov 2, 2026); migration
  * 0008 retired its rows. `brief` (Oct 2026) was removed on Dec 10, 2026, when the morning
  * page stopped being written by an agent; migration 0010 deleted its rows, and `quote` and
- * `verse` arrived the same day.
+ * `verse` arrived the same day. `mealplan` (Dec 19, 2026) is a week of meals
+ * (docs/phases/05-meals.md).
  */
 export const documentTypes = [
   'recipe',
@@ -20,6 +21,7 @@ export const documentTypes = [
   'event',
   'quote',
   'verse',
+  'mealplan',
 ] as const;
 export const documentTypeSchema = z.enum(documentTypes);
 export type DocumentType = z.infer<typeof documentTypeSchema>;
